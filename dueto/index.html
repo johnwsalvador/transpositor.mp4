@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<meta name="robots" content="noindex">
+<title>Dueto · Altar FX</title>
+<link rel="icon" href="icone.svg">
+<style>
+@font-face { font-family:"Orbitron"; font-weight:500 700; src:url(fontes/orbitron-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family:"Orbitron"; font-weight:800 900; src:url(fontes/orbitron-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family:"Rajdhani"; font-weight:400 600; src:url(fontes/rajdhani-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family:"Rajdhani"; font-weight:700; src:url(fontes/rajdhani-latin-700-normal.woff2) format("woff2"); }
+:root { --ciano:#00f0ff; --mag:#ff2bd6; --roxo:#8a5cff; --txt:#e6f7ff; --sub:#7f93b5; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; color:var(--txt); font:500 17px/1.45 "Rajdhani", system-ui, sans-serif;
+  background:radial-gradient(700px 400px at 90% -10%, rgba(255,43,214,.2), transparent 60%), radial-gradient(600px 500px at -10% 30%, rgba(0,240,255,.14), transparent 60%), #05060d; }
+main { max-width:640px; margin:0 auto; padding:16px 14px 40px; }
+.topo { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.topo img { width:40px; filter:drop-shadow(0 0 10px rgba(0,240,255,.7)); }
+h1 { margin:0; font:900 20px "Orbitron", sans-serif; letter-spacing:3px; background:linear-gradient(90deg, var(--ciano), #fff 45%, var(--mag)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.topo small { display:block; font:700 10px "Orbitron"; letter-spacing:3px; color:var(--sub); margin-top:4px; }
+.card { background:rgba(16,22,44,.6); border:1px solid rgba(0,240,255,.22); border-radius:18px; padding:16px; margin-bottom:14px; }
+.titulo { font:700 22px/1.2 "Rajdhani"; color:#fff; text-shadow:0 0 12px rgba(0,240,255,.4); }
+.parte { display:inline-block; margin-top:8px; padding:4px 10px; border-radius:10px; border:1px solid rgba(255,43,214,.5); color:#ffd0f4; font:700 11px "Orbitron"; letter-spacing:2px; }
+.sub { color:var(--sub); font-size:15px; }
+input { width:100%; background:rgba(3,6,16,.7); border:1px solid rgba(0,240,255,.25); border-radius:12px; padding:12px 14px; color:var(--txt); font:inherit; outline:none; }
+button { width:100%; border:0; border-radius:14px; padding:16px; margin-top:12px; cursor:pointer; color:#03121a; font:700 14px "Orbitron", sans-serif; letter-spacing:3px;
+  background:linear-gradient(90deg, var(--ciano), var(--roxo) 60%, var(--mag)); box-shadow:0 0 22px rgba(0,240,255,.35); }
+button.sec { background:rgba(0,240,255,.07); color:var(--ciano); border:1px solid rgba(0,240,255,.4); box-shadow:none; font-size:12px; }
+button.gravar { background:linear-gradient(90deg, #ff2bd6, #ff4d6d); box-shadow:0 0 24px rgba(255,43,214,.5); font-size:16px; }
+button.gravando { background:rgba(255,77,109,.15); color:#ff8fa3; border:1px solid #ff4d6d; animation:pulso 1.2s infinite; }
+@keyframes pulso { 50% { box-shadow:0 0 6px rgba(255,43,214,.3); } }
+button:disabled { opacity:.5; }
+.oculto { display:none !important; }
+.nivel { height:10px; border-radius:6px; background:rgba(0,240,255,.08); overflow:hidden; margin-top:12px; }
+.nivel i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--ciano), var(--mag)); transition:width .08s; }
+.tempo { display:flex; justify-content:space-between; font:700 12px "Orbitron"; color:var(--sub); margin-top:8px; letter-spacing:1px; }
+.letra { max-height:52vh; overflow-y:auto; scroll-behavior:smooth; white-space:pre-wrap; font:600 20px/1.6 "Rajdhani", sans-serif; padding:10px 4px; }
+.letra .sec { display:block; margin:14px 0 4px; font:700 11px "Orbitron"; letter-spacing:2px; color:var(--mag); }
+.passo { font:700 11px "Orbitron"; letter-spacing:2px; color:var(--ciano); margin-bottom:8px; }
+.erro { color:#ff6b8b; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><img src="icone.svg" alt=""><div><h1>ALTAR FX</h1><small>CONVITE PARA DUETO</small></div></div>
+
+  <div class="card" id="cInfo">
+    <div class="titulo" id="titulo">Dueto</div>
+    <div class="sub" id="quem"></div>
+    <span class="parte" id="parte"></span>
+  </div>
+
+  <div class="card" id="cMic">
+    <div class="passo">1 · MICROFONE</div>
+    <div class="sub">A música vai tocar no celular de quem te convidou. Este celular só grava a sua voz. Fique perto dele e cante normalmente.</div>
+    <input id="nome" placeholder="Seu nome (aparece na gravação)" autocomplete="name" style="margin-top:12px">
+    <button id="permitir">Permitir microfone</button>
+    <div class="sub erro" id="erroMic"></div>
+  </div>
+
+  <div class="card oculto" id="cGravar">
+    <div class="passo">2 · GRAVAR</div>
+    <div class="sub" id="dica">Toque em <b>Começar</b> quando o celular principal iniciar a contagem 3, 2, 1. Não precisa ser exato: o Altar FX acerta o tempo sozinho depois.</div>
+    <div class="nivel"><i id="nivel"></i></div>
+    <div class="tempo"><span id="tAtual">0:00</span><span id="estado">pronto</span><span id="tTotal">0:00</span></div>
+    <button class="gravar" id="gravar">● COMEÇAR</button>
+  </div>
+
+  <div class="card oculto" id="cEnviar">
+    <div class="passo">3 · ENVIAR</div>
+    <div class="sub">Pronto! Agora mande a sua voz de volta para quem te convidou. Escolha o WhatsApp dele(a) e envie o arquivo.</div>
+    <audio id="ouvir" controls style="width:100%;margin-top:10px"></audio>
+    <button id="enviar">↗ ENVIAR MINHA VOZ</button>
+    <button class="sec" id="baixar">⬇ Baixar o arquivo</button>
+    <button class="sec" id="denovo">↺ Gravar de novo</button>
+    <div class="sub" id="msgEnviar"></div>
+  </div>
+
+  <div class="card oculto" id="cLetra">
+    <div class="passo">LETRA</div>
+    <div class="letra" id="letra"></div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const tempo = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let dados = {}, stream = null, rec = null, partes = [], arquivo = null, t0 = 0, laco = null, ctx = null, an = null;
+
+/* o convite vem no endereço (#d=...), comprimido; nada é enviado para servidor */
+async function lerConvite() {
+  const m = location.hash.match(/d=([A-Za-z0-9_-]+)/);
+  if (!m) return {};
+  const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+  const bin = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), c => c.charCodeAt(0));
+  const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  return JSON.parse(txt);
+}
+(async () => {
+  try { dados = await lerConvite(); } catch (e) { dados = {}; }
+  $("titulo").textContent = dados.t || "Dueto";
+  $("quem").textContent = dados.q ? `Convite de ${dados.q}` : "";
+  $("parte").textContent = dados.p ? "SUA PARTE: " + dados.p.toUpperCase() : "";
+  $("parte").classList.toggle("oculto", !dados.p);
+  $("tTotal").textContent = dados.d ? tempo(dados.d) : "0:00";
+  if (dados.l) {
+    $("letra").innerHTML = "";
+    dados.l.split("\n").forEach(linha => {
+      const s = document.createElement("span");
+      if (/^\[.+\]$/.test(linha)) { s.className = "sec"; s.textContent = linha.slice(1, -1); }
+      else s.textContent = linha + "\n";
+      $("letra").appendChild(s);
+    });
+    $("cLetra").classList.remove("oculto");
+  }
+  try { $("nome").value = localStorage.getItem("duetoNome") || ""; } catch (e) { }
+})();
+
+$("permitir").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  } catch (e) { $("erroMic").textContent = "Não consegui usar o microfone. Toque no cadeado da barra de endereço e permita o microfone."; return; }
+  try { localStorage.setItem("duetoNome", $("nome").value.trim()); } catch (e) { }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(1024);
+  setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; $("nivel").style.width = Math.min(100, Math.sqrt(s / buf.length) * 400) + "%"; }, 80);
+  $("cMic").classList.add("oculto"); $("cGravar").classList.remove("oculto");
+};
+
+function tipo() {
+  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+$("gravar").onclick = () => {
+  if (rec && rec.state === "recording") { parar(); return; }
+  const m = tipo();
+  rec = new MediaRecorder(stream, m ? { mimeType: m } : undefined);
+  partes = []; rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+  rec.onstop = pronto;
+  rec.start(1000); t0 = Date.now();
+  $("gravar").textContent = "■ PARAR"; $("gravar").classList.add("gravando"); $("estado").textContent = "● gravando";
+  const box = $("letra");
+  laco = setInterval(() => {
+    const s = (Date.now() - t0) / 1000;
+    $("tAtual").textContent = tempo(s);
+    if (dados.d && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, (s / dados.d) * (box.scrollHeight - box.clientHeight) * 1.04 - box.clientHeight * 0.1);
+    if (dados.d && s > dados.d + 20) parar();
+  }, 300);
+};
+function parar() { clearInterval(laco); if (rec && rec.state === "recording") rec.stop(); }
+function pronto() {
+  const blob = new Blob(partes, { type: rec.mimeType || "audio/webm" });
+  const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+  const nome = ($("nome").value.trim() || "convidado").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 30);
+  arquivo = new File([blob], `dueto-${dados.i || "x"}-${nome}.${ext}`, { type: blob.type });
+  $("ouvir").src = URL.createObjectURL(blob);
+  $("gravar").textContent = "● COMEÇAR"; $("gravar").classList.remove("gravando"); $("estado").textContent = "gravado";
+  $("cGravar").classList.add("oculto"); $("cEnviar").classList.remove("oculto");
+}
+$("enviar").onclick = async () => {
+  if (!arquivo) return;
+  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    try { await navigator.share({ files: [arquivo], title: "Minha voz do dueto", text: "Minha voz para o dueto: abra com o Altar FX" }); $("msgEnviar").textContent = "Enviado!"; return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  $("msgEnviar").textContent = "Este navegador não deixa enviar direto. Toque em Baixar o arquivo e mande pelo WhatsApp como documento.";
+};
+$("baixar").onclick = () => {
+  if (!arquivo) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(arquivo); a.download = arquivo.name; a.click();
+};
+$("denovo").onclick = () => { $("cEnviar").classList.add("oculto"); $("cGravar").classList.remove("oculto"); $("tAtual").textContent = "0:00"; };
+</script>
+</body>
+</html>
