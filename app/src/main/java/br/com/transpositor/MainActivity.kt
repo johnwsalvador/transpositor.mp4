@@ -50,6 +50,11 @@ class MainActivity : Activity() {
     private val pedidoArquivo = 4201
     private val pedidoPacote = 4202
     private val pedidoMicrofone = 4203
+    private val pedidoVoz = 4204
+    val pastaRecebidos: File by lazy { File(filesDir, "recebidos").apply { mkdirs() } }
+
+    @Volatile
+    private var vozPendente: JSONObject? = null
     private var permissaoPendente: PermissionRequest? = null
     val pastaCifras: File by lazy { File(filesDir, "cifras").apply { mkdirs() } }
 
@@ -70,6 +75,7 @@ class MainActivity : Activity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/biblioteca/", WebViewAssetLoader.InternalStoragePathHandler(this, biblioteca.raiz))
             .addPathHandler("/cifras-dados/", WebViewAssetLoader.InternalStoragePathHandler(this, pastaCifras))
+            .addPathHandler("/recebidos/", WebViewAssetLoader.InternalStoragePathHandler(this, pastaRecebidos))
             .build()
 
         web = WebView(this).apply {
@@ -147,15 +153,85 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         lerLinkCompartilhado(intent)
         linkCompartilhado?.let { enviar("link", JSONObject().put("url", it)) }
+        cifraCompartilhada?.let { enviar("link-cifra", JSONObject().put("url", it)); cifraCompartilhada = null }
     }
 
     private fun lerLinkCompartilhado(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent == null) return
+        // voz do convidado do dueto (arquivo enviado pelo WhatsApp → "Compartilhar"/"Abrir com" Altar FX)
+        val arquivo: Uri? = when (intent.action) {
+            Intent.ACTION_SEND -> anexo(intent)
+            Intent.ACTION_VIEW -> intent.data
+            else -> null
+        }
+        if (arquivo != null) { Thread { receberVoz(arquivo) }.start(); return }
+        if (intent.action != Intent.ACTION_SEND) return
         val texto = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         linkCompartilhado = Regex("https?://\\S*(youtube\\.com|youtu\\.be)\\S*").find(texto)?.value
+        // link de página de cifra (Cifra Club etc.) compartilhado do navegador: vai para o importador de cifras
+        if (linkCompartilhado == null) Regex("https?://\\S+").find(texto)?.value?.let { cifraCompartilhada = it }
     }
 
     fun consumirLinkCompartilhado(): String? = linkCompartilhado.also { linkCompartilhado = null }
+
+    @Volatile
+    private var cifraCompartilhada: String? = null
+    fun consumirCifraCompartilhada(): String = (cifraCompartilhada ?: "").also { cifraCompartilhada = null }
+
+    fun lerAreaTransferencia(): String {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val clip = cm.primaryClip ?: return ""
+        if (clip.itemCount == 0) return ""
+        return clip.getItemAt(0).coerceToText(this)?.toString() ?: ""
+    }
+
+    // ------------------------------------------------------------ dueto: voz gravada no celular do convidado
+    private fun receberVoz(uri: Uri) {
+        try {
+            var nome = try { nomeDe(uri) } catch (e: Exception) { "" }
+            if (nome.isBlank()) nome = uri.lastPathSegment?.substringAfterLast('/') ?: "voz"
+            val limpo = nome.replace(Regex("[^\\p{L}\\p{N}._ -]"), "").take(80).ifBlank { "voz.webm" }
+            // guarda só as 20 mais recentes
+            pastaRecebidos.listFiles()?.sortedByDescending { it.lastModified() }?.drop(20)?.forEach { it.delete() }
+            val destino = File(pastaRecebidos, "${System.currentTimeMillis()}-$limpo")
+            contentResolver.openInputStream(uri)?.use { ent -> destino.outputStream().use { ent.copyTo(it) } }
+                ?: throw IllegalStateException("não consegui abrir o arquivo")
+            if (destino.length() < 1000) { destino.delete(); throw IllegalStateException("arquivo vazio") }
+            val dados = JSONObject().put("url", "/recebidos/" + Uri.encode(destino.name)).put("nome", nome)
+                .put("arquivo", destino.name).put("tamanho", destino.length())
+            vozPendente = dados
+            enviar("voz-recebida", dados)
+        } catch (e: Exception) {
+            enviar("aviso", JSONObject().put("mensagem", "Não consegui receber a voz: ${e.message}"))
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun anexo(intent: Intent): Uri? =
+        if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        else intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+
+    fun consumirVozRecebida(): String = (vozPendente?.toString() ?: "").also { vozPendente = null }
+
+    fun escolherVozDueto() {
+        runOnUiThread {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "video/webm", "video/mp4", "application/ogg", "application/octet-stream"))
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, pedidoVoz)
+        }
+    }
+
+    /** Convite do dueto: abre o "Enviar para…" (WhatsApp) com o texto e o link. */
+    fun compartilharTexto(texto: String) {
+        runOnUiThread {
+            val envio = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, texto) }
+            startActivity(Intent.createChooser(envio, "Enviar convite"))
+        }
+    }
 
     // ------------------------------------------------------------ arquivos
     private fun tipoMime(f: File) = when (f.extension.lowercase()) {
@@ -336,6 +412,7 @@ class MainActivity : Activity() {
             if (uris.isNotEmpty()) Thread { importarPacote(uris) }.start()
             return
         }
+        if (requestCode == pedidoVoz) { data.data?.let { u -> Thread { receberVoz(u) }.start() }; return }
         if (requestCode != pedidoArquivo) return
         val uri = data.data ?: return
         Thread { importar(uri) }.start()

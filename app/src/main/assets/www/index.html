@@ -260,6 +260,11 @@
       </div>
       <div class="sub k-dica">🎧 Use fone de ouvido: assim o microfone escuta só a sua voz e a avaliação fica certa.</div>
       <div class="k-linha" style="margin-top:8px"><span class="sub" id="kLatInfo" style="flex:1"></span><button class="sec k-cal" id="kCalibrar">🎯 Calibrar</button></div>
+      <div class="k-dueto" id="kDueto">
+        <div class="k-linha"><div style="flex:1"><b>🤝 Dueto</b><div class="sub" id="kDuetoInfo">Convide alguém pelo WhatsApp: o outro celular só grava a voz.</div></div>
+          <button class="sec k-cal" id="kDuetoBtn">Convidar</button></div>
+        <div class="k-linha oculto" id="kDuetoAtivo"><button class="sec k-cal" id="kDuetoReenviar">↗ Reenviar convite</button><button class="perigo k-cal" id="kDuetoSair">Encerrar dueto</button></div>
+      </div>
     </section>
 
     <section class="card k-palco" id="kPalco">
@@ -289,6 +294,10 @@
       <div class="k-linha"><button class="sec" id="kSyncM">−</button><input type="range" id="kSync" min="-600" max="600" step="10" value="0"><button class="sec" id="kSyncP">+</button><span class="sub" id="kSyncTxt">0 ms</span></div>
       <span class="rotulo">Volume da voz</span>
       <input type="range" id="kVolVoz" min="30" max="200" value="100">
+      <span class="rotulo">Vozes do dueto</span>
+      <div id="kVozes"></div>
+      <div class="sub" id="kVozesDica" style="margin:4px 0 8px">Quando a voz do convidado chegar no WhatsApp, toque nela → Compartilhar → Altar FX. Ou:</div>
+      <button class="sec" id="kAddVoz" style="width:100%">📥 Adicionar voz do convidado</button>
       <div class="acoes-musica" style="margin-top:12px">
         <button id="kSalvar">💾 Salvar</button>
         <button class="sec" id="kEnviar">↗ Enviar</button>
@@ -346,8 +355,9 @@
 <div class="modal oculto" id="rpModalImportar">
   <div class="card modal-caixa">
     <h2>Importar cifra</h2>
-    <div class="sub" style="margin-bottom:8px">Cole o link da página da cifra (Cifra Club, Cifras.com.br, Banana Cifras…).</div>
-    <div class="linha"><input type="url" id="imUrl" placeholder="https://www.cifraclub.com.br/…" autocomplete="off"><button id="imLer">Ler</button></div>
+    <div class="sub" style="margin-bottom:8px">Copie o link da cifra no site (Cifra Club, Cifras.com.br, Banana Cifras…) e toque em Colar: o Altar FX lê a página e preenche tudo sozinho.</div>
+    <button id="imColarLink" style="width:100%;margin-bottom:8px">📋 COLAR LINK</button>
+    <div class="linha"><input type="url" id="imUrl" placeholder="https://www.cifraclub.com.br/…" autocomplete="off"><button class="sec" id="imLer">Ler</button></div>
     <div class="msg" id="imMsg"></div>
     <button class="sec" id="imColar" style="width:100%;margin-top:6px">✎ Prefiro colar o texto da cifra</button>
     <div id="imCampos" class="oculto">
@@ -366,6 +376,18 @@
     <div class="sub" id="kCalTxt" style="margin-bottom:12px"></div>
     <div class="barra" id="kCalBarra" style="display:block"><i></i></div>
     <div class="acoes-musica" style="margin-top:14px"><button class="sec" id="kCalFechar">Fechar</button><button id="kCalOk">Começar</button></div>
+  </div>
+</div>
+<div class="modal oculto" id="kModalDueto">
+  <div class="card modal-caixa">
+    <h2>Convidar para dueto</h2>
+    <div class="sub" id="kDuetoMusica" style="margin-bottom:10px"></div>
+    <span class="rotulo">Seu nome</span>
+    <input id="kDuetoNome" placeholder="Quem está convidando">
+    <span class="rotulo">Parte do convidado</span>
+    <div class="chips" id="kDuetoPartes"></div>
+    <div class="sub" style="margin-top:10px">Como funciona: a música toca só neste celular, no alto-falante, com os dois no mesmo lugar. Cada celular grava a sua voz. No fim o convidado manda a voz dele pelo WhatsApp e o Altar FX junta tudo, acertando o tempo sozinho.</div>
+    <div class="acoes-musica" style="margin-top:14px"><button class="sec" id="kDuetoFechar">Cancelar</button><button id="kDuetoEnviar">Enviar pelo WhatsApp</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>

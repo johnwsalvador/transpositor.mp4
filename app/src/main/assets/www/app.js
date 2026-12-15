@@ -94,6 +94,8 @@ window.aoNativo = (evento, d) => {
     aviso(d.mensagem);
   } else if (evento === "link") {
     receberLink(d.url);
+  } else if (evento === "link-cifra") {
+    irPara("cifras"); if (window.REP && REP.importarLink) REP.importarLink(d.url);
   } else if (evento === "pagina") {
     if (window.REP && REP.aoPagina) REP.aoPagina(d);
   } else if (evento === "pacote-progresso") {
@@ -533,4 +535,5 @@ $("#faixaAtualizacao").onclick = () => {
   if (biblioteca.length) irPara("ensaio");
   const link = N.linkCompartilhado();
   if (link) receberLink(link);
+  setTimeout(() => { try { const c = N.cifraCompartilhada ? N.cifraCompartilhada() : ""; if (c) window.aoNativo("link-cifra", { url: c }); } catch (e) { } }, 800);
 })();

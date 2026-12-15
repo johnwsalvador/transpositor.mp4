@@ -746,7 +746,29 @@
     el("imTexto").value = d.texto || el("imTexto").value;
     el("imCampos").classList.remove("oculto");
   }
-  el("rpImportarLink").onclick = abrirImportar;
+  el("rpImportarLink").onclick = () => { abrirImportar(); colarLink(true); };
+  /* lê o link copiado (área de transferência) e já importa */
+  const ehLinkCifra = t => /^https?:\/\/\S+$/i.test(t) && !/youtu\.?be/i.test(t);
+  async function lerCopiado() {
+    try { if (window.Nativo && Nativo.lerAreaTransferencia) return (Nativo.lerAreaTransferencia() || "").trim(); } catch (e) { }
+    try { return ((await navigator.clipboard.readText()) || "").trim(); } catch (e) { return ""; }
+  }
+  async function colarLink(silencioso) {
+    const t = await lerCopiado(), m = t.match(/https?:\/\/\S+/i), url = m ? m[0] : "";
+    if (!url || !ehLinkCifra(url)) {
+      if (!silencioso) { el("imMsg").className = "msg erro"; el("imMsg").textContent = "Não achei um link copiado. No site da cifra, toque em Compartilhar → Copiar link e volte aqui."; }
+      return;
+    }
+    el("imUrl").value = url; el("imLer").click();
+  }
+  el("imColarLink").onclick = () => colarLink(false);
+  // colou o link no campo: lê sozinho
+  el("imUrl").addEventListener("input", () => {
+    const v = el("imUrl").value.trim();
+    if (ehLinkCifra(v) && !importando) el("imLer").click();
+  });
+  /* link de cifra compartilhado de outro app (Chrome → Compartilhar → Altar FX) */
+  R.importarLink = url => { abrirImportar(); el("imUrl").value = url; el("imLer").click(); };
   el("imCancelar").onclick = () => { importando = null; el("rpModalImportar").classList.add("oculto"); };
   el("imLer").onclick = () => {
     const url = el("imUrl").value.trim();

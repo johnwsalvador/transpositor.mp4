@@ -356,4 +356,27 @@ class Ponte(private val app: MainActivity) {
 
     @JavascriptInterface
     fun estado(): String = motor.estadoJson
+
+    // ------------------------------------------------------------ dueto
+    @JavascriptInterface
+    fun vozRecebida(): String = app.consumirVozRecebida()
+
+    @JavascriptInterface
+    fun escolherVozDueto() = app.escolherVozDueto()
+
+    @JavascriptInterface
+    fun compartilharTexto(texto: String) = app.compartilharTexto(texto)
+
+    // ------------------------------------------------------------ importar cifra pelo link copiado
+    @JavascriptInterface
+    fun lerAreaTransferencia(): String {
+        var r = ""
+        val trava = java.util.concurrent.CountDownLatch(1)
+        app.runOnUiThread { try { r = app.lerAreaTransferencia() } catch (e: Exception) { } ; trava.countDown() }
+        trava.await(2, java.util.concurrent.TimeUnit.SECONDS)
+        return r
+    }
+
+    @JavascriptInterface
+    fun cifraCompartilhada(): String = app.consumirCifraCompartilhada()
 }

@@ -39,6 +39,16 @@ Aba **🎤 Cantar**, para treinar de verdade:
 7. **▶ Ouvir** monta um único áudio com a **voz tratada + playback** (no tom em que você cantou) e toca. **Efeito na voz**: *Natural*, *Estúdio* (limpeza dos graves, brilho, compressão e reverb leve) ou *Igreja* (reverb de templo). **Ajuste fino da sincronia** e **volume da voz** para acertar.
 8. **💾 Salvar** guarda em **Minhas gravações** (no celular); **↗ Enviar** manda o mesmo áudio tratado (WAV) pelo WhatsApp etc.
 
+### Dueto (dois celulares)
+
+1. Na aba **Cantar**, escolha a música e toque em **🤝 Dueto → Convidar**. Escolha a parte do convidado (livre, 1ª voz, 2ª voz, terça acima/abaixo) e envie pelo WhatsApp.
+2. O convidado abre o link no navegador do celular dele (página `https://johnwsalvador.github.io/transpositor.mp4/dueto/`, sem instalar nada), permite o microfone e vê a letra.
+3. Os dois no mesmo lugar: a música toca **só no celular principal, no alto-falante** (sem fone). Você toca em **● GRAVAR**; no 3-2-1 o convidado toca em **Começar**. Não precisa ser exato.
+4. No fim o convidado toca em **Enviar minha voz** e manda pelo WhatsApp. No celular principal: toque no áudio recebido → **Compartilhar → Altar FX** (ou **📥 Adicionar voz do convidado**).
+5. O Altar FX acha sozinho onde a voz dele começa (compara o som da música que vazou no microfone dele com o arquivo da música), junta com a sua voz e o playback. Em **Vozes do dueto** dá para mudar o volume, silenciar ou ajustar o tempo de cada voz. Salvar e Enviar funcionam com o dueto completo.
+
+A página do convidado fica no ramo `gh-pages` deste repositório (GitHub Pages precisa estar ligado em *Settings → Pages → Branch: gh-pages*).
+
 A avaliação de **tempo/ritmo automática** precisa da melodia de referência da música (próximo passo, gerada no PC a partir da voz separada); por enquanto o tempo é conferido ouvindo a gravação com o playback.
 
 ## Cifras no celular
@@ -53,7 +63,7 @@ Também dá para importar um `cifras.pacote` que esteja no celular (**📁 Arqui
 
 ### Importar uma cifra pelo link
 
-Na aba **Cifras → Repertório**, toque em **＋ Importar cifra pelo link**, cole o endereço da página (Cifra Club, Cifras.com.br, Banana Cifras…) e toque em **Ler**. O app lê nome, artista, tom e a cifra; confira e toque em **💾 Salvar**. Se o site não deixar ler a página, use **Prefiro colar o texto da cifra**.
+Na aba **Cifras → Repertório**, toque em **＋ Importar cifra pelo link**. Se você já copiou o link da cifra no site, o app cola e lê sozinho; senão, copie o link e toque em **📋 COLAR LINK** (colar no campo também já faz a leitura). O app preenche nome, artista, tom e a cifra; confira e toque em **💾 Salvar**. Também dá para, no Chrome, tocar em **Compartilhar → Altar FX** na página da cifra. Se o site não deixar ler a página, use **Prefiro colar o texto da cifra**.
 
 As cifras importadas ficam em **⭐ Minhas cifras importadas**, entram na busca (inclusive por trecho da letra), no transpor, nos acordes e nas listas, e **não somem** quando o pacote do GitHub é atualizado. Dá para excluir uma importada pelo botão 🗑 no leitor.
 

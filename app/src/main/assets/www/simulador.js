@@ -33,6 +33,7 @@ if (!window.Nativo) (function () {
     sugestoes: t => enviar("sugestoes", { termo: t, itens: [t + " aline barros", t + " playback", t + " ao vivo", t + " cifra"] }),
     arquivoParte: (nome, b64, ini, fim, mime) => { window._enviado = (window._enviado || 0) + b64.length; if (fim) window._enviadoNome = nome; },
     saidaAudio: () => "bluetooth",
+    vozRecebida: () => "", lerAreaTransferencia: () => window._copiado || "", cifraCompartilhada: () => "", escolherVozDueto: () => { window._pediuVoz = true; }, compartilharTexto: t => { window._convite = t; },
     arquivoTemp: (n, b, p, u) => u ? "file:///cache/temp/" + n : "",
     tocarArquivoTeste: () => { window._pv = { id: "teste", pos: 0, dur: 11000, tocando: true, t0: Date.now() }; window._calStart = performance.now(); },
     cancelar: () => {}, atualizarMotorYoutube: () => {},

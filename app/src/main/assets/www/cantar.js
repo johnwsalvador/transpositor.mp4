@@ -31,7 +31,7 @@
     if (!musica) return;
     const trecho = musica.inicio || musica.fim ? ` · trecho ${tempo(musica.inicio || 0)}–${musica.fim ? tempo(musica.fim) : "fim"}` : "";
     el("kInfoMusica").textContent = (musica.canal || "") + trecho;
-    mostrarTom(); carregarLetra();
+    mostrarTom(); carregarLetra(); mostrarDueto();
   }
   el("kMusica").onchange = e => escolher(e.target.value);
 
@@ -205,7 +205,7 @@
         linha("Voz presente", r.presenca, "tempo em que você cantou");
       el("kComentario").textContent = comentario(r);
     }
-    el("kSync").value = g.sync || 0; atualizarSync(); invalidarMix(); desenharEfeitos(); mostrarLatencia();
+    el("kSync").value = g.sync || 0; atualizarSync(); invalidarMix(); desenharEfeitos(); mostrarLatencia(); desenharVozes();
     el("kSalvar").classList.toggle("oculto", !!g.salvo);
     el("kDescartar").textContent = g.salvo ? "Fechar" : "Descartar";
     el("kResultado").scrollIntoView({ behavior: "smooth" });
@@ -299,6 +299,7 @@
         id: "G" + Date.now(), musicaId: musica.id, titulo: musica.titulo, data: Date.now(), posInicio: K.posInicio || 0,
         dur, semitons: musica.semitons || 0, metricas: avaliar(), blob, mime: blob.type, amostras: amostras.slice(), salvo: false,
         latencia: latencia(), rota: rota(), sync: 0,
+        duetoId: K.dueto && K.dueto.musicaId === musica.id ? K.dueto.id : null, vozes: [],
       };
       desenharGrafico(true);
       mostrarResultado();
@@ -461,7 +462,8 @@
   let efeito = ler("kEfeito", "estudio"), mixCache = null;
   function invalidarMix() { mixCache = null; }
   async function renderMix(g) {
-    const chave = [g.id, efeito, g.latencia, g.sync, el("kVolVoz").value].join("|");
+    const vozes = g.vozes || [];
+    const chave = [g.id, efeito, g.latencia, g.sync, el("kVolVoz").value, vozes.map(v => [v.id, v.lag, v.ajuste, v.vol, v.mudo].join(":")).join(",")].join("|");
     if (mixCache && mixCache.chave === chave) return mixCache.blob;
     const fx = EFEITOS[efeito] || EFEITOS.estudio;
     const dec = new OfflineAudioContext(1, 1, SR);
@@ -486,24 +488,39 @@
       const fm = off.createBufferSource(); fm.buffer = b;
       const gm = off.createGain(); gm.gain.value = 0.85; fm.connect(gm); gm.connect(mestre); fm.start(0);
     }
-    // voz: limpeza, presença, compressão e ambiência
-    const fv = off.createBufferSource(); fv.buffer = voz;
-    const hp = off.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = fx.hp; hp.Q.value = 0.7;
-    const gr = off.createBiquadFilter(); gr.type = "peaking"; gr.frequency.value = 300; gr.Q.value = 1; gr.gain.value = fx.grave;
-    const pr = off.createBiquadFilter(); pr.type = "peaking"; pr.frequency.value = 3000; pr.Q.value = 0.9; pr.gain.value = fx.presenca;
-    const ar = off.createBiquadFilter(); ar.type = "highshelf"; ar.frequency.value = 9000; ar.gain.value = fx.ar;
-    const cp = off.createDynamicsCompressor(); cp.threshold.value = fx.thr; cp.knee.value = 12; cp.ratio.value = fx.ratio; cp.attack.value = 0.005; cp.release.value = 0.18;
-    const rmsV = rmsAtivo(voz.getChannelData(0));
-    const nivel = rmsV ? (rmsM ? Math.min(14, Math.max(0.3, rmsM * 1.5 / rmsV)) : 0.2 / rmsV) : 1;
-    const gv = off.createGain(); gv.gain.value = nivel * (el("kVolVoz").value / 100);
-    fv.connect(hp); hp.connect(gr); gr.connect(pr); pr.connect(ar); ar.connect(cp); cp.connect(gv); gv.connect(mestre);
+    // voz: limpeza, presença, compressão e ambiência (a mesma cadeia para cada voz do dueto)
+    let reverb = null;
     if (fx.rev) {
       const cv = off.createConvolver(); cv.buffer = impulso(off, fx.rev, 0.35);
       const pre = off.createDelay(0.1); pre.delayTime.value = 0.02;
       const wet = off.createGain(); wet.gain.value = fx.wet;
-      gv.connect(pre); pre.connect(cv); cv.connect(wet); wet.connect(mestre);
+      pre.connect(cv); cv.connect(wet); wet.connect(mestre); reverb = pre;
     }
-    if (comp >= 0) fv.start(0, comp); else fv.start(-comp, 0);
+    const nVozes = 1 + vozes.filter(v => !v.mudo).length, porVoz = nVozes > 1 ? 1.25 / Math.sqrt(nVozes) : 1;
+    function cadeia(buf, volume, atraso, hpExtra) {
+      const fv = off.createBufferSource(); fv.buffer = buf;
+      const hp = off.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = fx.hp + (hpExtra || 0); hp.Q.value = 0.7;
+      const gr = off.createBiquadFilter(); gr.type = "peaking"; gr.frequency.value = 300; gr.Q.value = 1; gr.gain.value = fx.grave;
+      const pr = off.createBiquadFilter(); pr.type = "peaking"; pr.frequency.value = 3000; pr.Q.value = 0.9; pr.gain.value = fx.presenca;
+      const ar = off.createBiquadFilter(); ar.type = "highshelf"; ar.frequency.value = 9000; ar.gain.value = fx.ar;
+      const cp = off.createDynamicsCompressor(); cp.threshold.value = fx.thr; cp.knee.value = 12; cp.ratio.value = fx.ratio; cp.attack.value = 0.005; cp.release.value = 0.18;
+      const rmsV = rmsAtivo(buf.getChannelData(0));
+      const nivel = rmsV ? (rmsM ? Math.min(14, Math.max(0.3, rmsM * 1.5 / rmsV)) : 0.2 / rmsV) : 1;
+      const gv = off.createGain(); gv.gain.value = nivel * volume * porVoz;
+      fv.connect(hp); hp.connect(gr); gr.connect(pr); pr.connect(ar); ar.connect(cp); cp.connect(gv); gv.connect(mestre);
+      if (reverb) gv.connect(reverb);
+      // atraso > 0: a voz começa adiantada (pula esse trecho do arquivo)
+      if (atraso >= 0) fv.start(0, atraso); else fv.start(-atraso, 0);
+    }
+    cadeia(voz, el("kVolVoz").value / 100, comp, 0);
+    for (const v of vozes) {
+      if (v.mudo) continue;
+      try {
+        const b = await v.blob.arrayBuffer().then(a => dec.decodeAudioData(a));
+        // a voz do convidado já está no tempo da música (alinhada pelo som da música que vazou no microfone dele)
+        cadeia(b, (v.vol || 100) / 100, (v.lag || 0) / 100 + (v.ajuste || 0) / 1000, 40);
+      } catch (e) { }
+    }
     const r = await off.startRendering(), d = r.getChannelData(0);
     let pico = 0; for (let i = 0; i < d.length; i++) pico = Math.max(pico, Math.abs(d[i]));
     if (pico > 0) { const k = 0.95 / pico; for (let i = 0; i < d.length; i++) d[i] *= k; }
@@ -608,16 +625,236 @@
     let blob;
     try { blob = await renderMix(g); }
     catch (e) { aviso("Não consegui preparar o arquivo."); return; }
-    const nome = (g.titulo || "gravacao").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 50) + ` - minha voz (${EFEITOS[efeito].nome}).wav`;
+    const nome = (g.titulo || "gravacao").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 50) + ((g.vozes || []).length ? ` - dueto (${EFEITOS[efeito].nome}).wav` : ` - minha voz (${EFEITOS[efeito].nome}).wav`);
     await enviarPedacos(blob, nome, (n, b, p, u) => N.arquivoParte(n, b, p, u, "audio/wav"));
   }
   el("kEnviar").onclick = () => { if (K.atual) enviar(K.atual); };
+
+  // ============================================================ dueto: convite pelo WhatsApp e vozes que voltam do convidado
+  const PAGINA_DUETO = "https://johnwsalvador.github.io/transpositor.mp4/dueto/";
+  const PARTES = ["Livre", "1ª voz", "2ª voz", "Terça acima", "Terça abaixo"];
+  K.dueto = ler("kDueto", null);
+  let parteEscolhida = ler("kDuetoParte", "Livre");
+
+  function mostrarDueto() {
+    const d = K.dueto, ativo = !!(d && musica && d.musicaId === musica.id);
+    el("kDueto").classList.toggle("ativo", ativo);
+    el("kDuetoAtivo").classList.toggle("oculto", !ativo);
+    el("kDuetoBtn").classList.toggle("oculto", ativo);
+    el("kDuetoInfo").textContent = ativo
+      ? `Dueto ligado · convidado: ${d.parte}. Toque a música no alto-falante (sem fone) e grave; o convidado grava junto no celular dele.`
+      : "Convide alguém pelo WhatsApp: o outro celular só grava a voz.";
+    if (ativo) el("kSemFone").checked = true;
+  }
+  async function letraParaConvite() {
+    const c = musica && typeof cifraDaMusica === "function" ? cifraDaMusica(musica) : null;
+    if (!c) return "";
+    const r = await REP.api.cifraHtml(c.k).catch(() => null);
+    if (!r) return "";
+    const doc = new DOMParser().parseFromString(`<div>${r.html}</div>`, "text/html");
+    const linhas = [];
+    doc.querySelectorAll(".sec, .l").forEach(x => {
+      const t = x.textContent.replace(/\s+/g, " ").trim();
+      if (!t) return;
+      if (x.classList.contains("sec")) linhas.push(`[${t.replace(/[\[\]]/g, "")}]`); else linhas.push(t);
+    });
+    return linhas.join("\n").slice(0, 6000);
+  }
+  async function comprimir(obj) {
+    const dados = new TextEncoder().encode(JSON.stringify(obj));
+    const buf = await new Response(new Blob([dados]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
+    let bin = ""; const b = new Uint8Array(buf);
+    for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function enviarConvite(d) {
+    const m = biblioteca.find(x => x.id === d.musicaId);
+    const dur = m ? ((m.fim || m.duracao || 0) - (m.inicio || 0)) : 0;
+    const dados = { i: d.id, t: d.titulo, d: Math.round(dur), p: d.parte, q: d.quem, l: await letraParaConvite() };
+    let link;
+    try { link = PAGINA_DUETO + "#d=" + await comprimir(dados); }
+    catch (e) { delete dados.l; link = PAGINA_DUETO + "#d=" + await comprimir(dados).catch(() => ""); }
+    const texto = `🎤 Bora fazer um dueto no Altar FX?\n“${d.titulo}”${d.parte !== "Livre" ? ` · sua parte: ${d.parte}` : ""}\n\nAbra o link no celular, permita o microfone e aperte Começar quando eu der o 3, 2, 1. No fim, me mande a sua voz por aqui.\n${link}`;
+    if (N.compartilharTexto) N.compartilharTexto(texto);
+    else if (navigator.share) navigator.share({ text: texto }).catch(() => { });
+  }
+  el("kDuetoBtn").onclick = () => {
+    if (!musica) { aviso("Escolha uma música primeiro."); return; }
+    el("kDuetoMusica").textContent = musica.titulo;
+    el("kDuetoNome").value = ler("kDuetoQuem", "");
+    const box = el("kDuetoPartes"); box.innerHTML = "";
+    PARTES.forEach(p => {
+      const l = document.createElement("label");
+      l.innerHTML = `<input type="radio" name="kParte"><span></span>`;
+      l.querySelector("span").textContent = p;
+      l.querySelector("input").checked = p === parteEscolhida;
+      l.querySelector("input").onchange = () => { parteEscolhida = p; gravar("kDuetoParte", p); };
+      box.appendChild(l);
+    });
+    el("kModalDueto").classList.remove("oculto");
+  };
+  el("kDuetoFechar").onclick = () => el("kModalDueto").classList.add("oculto");
+  el("kDuetoEnviar").onclick = async () => {
+    const quem = el("kDuetoNome").value.trim(); gravar("kDuetoQuem", quem);
+    K.dueto = { id: Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 4), musicaId: musica.id, titulo: musica.titulo, parte: parteEscolhida, quem, criado: Date.now() };
+    gravar("kDueto", K.dueto);
+    el("kModalDueto").classList.add("oculto");
+    mostrarDueto();
+    try { await enviarConvite(K.dueto); } catch (e) { aviso("Não consegui montar o convite."); }
+  };
+  el("kDuetoReenviar").onclick = () => { if (K.dueto) enviarConvite(K.dueto).catch(() => aviso("Não consegui montar o convite.")); };
+  el("kDuetoSair").onclick = () => { K.dueto = null; gravar("kDueto", null); el("kSemFone").checked = false; mostrarDueto(); };
+
+  // ---------- alinhamento: acha em que ponto da música o convidado começou a gravar
+  // O microfone do convidado escuta a música que sai do celular principal. Comparando o "ritmo de volume"
+  // dessa gravação com o arquivo da música, descobrimos o deslocamento exato, sem depender de quando ele apertou o botão.
+  const SR_AL = 8000, QUADRO = 80, JAN = 256; // quadros de 10 ms, janela de 32 ms
+  const FAIXAS = [0, 2, 4, 7, 12, 20, 32, 52, 80, 129]; // faixas de frequência (bins de 31 Hz)
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const a = i + k, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  }
+  /* "impressão digital" do som: energia em 9 faixas a cada 10 ms, sem a tendência lenta (o que importa é o desenho) */
+  function assinatura(d) {
+    const n = Math.max(0, Math.floor((d.length - JAN) / QUADRO)), nb = FAIXAS.length - 1, B = new Float32Array(n * nb);
+    const w = new Float32Array(JAN); for (let i = 0; i < JAN; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / JAN);
+    const re = new Float32Array(JAN), im = new Float32Array(JAN);
+    for (let q = 0; q < n; q++) {
+      for (let i = 0; i < JAN; i++) { re[i] = d[q * QUADRO + i] * w[i]; im[i] = 0; }
+      fft(re, im);
+      for (let k = 0; k < nb; k++) { let e = 0; for (let j = FAIXAS[k]; j < FAIXAS[k + 1]; j++) e += re[j] * re[j] + im[j] * im[j]; B[q * nb + k] = Math.log(1e-8 + e); }
+    }
+    const R = 25, tmp = new Float32Array(n);
+    for (let k = 0; k < nb; k++) {
+      let soma = 0; const pre = new Float64Array(n + 1);
+      for (let q = 0; q < n; q++) pre[q + 1] = pre[q] + B[q * nb + k];
+      for (let q = 0; q < n; q++) { const a = Math.max(0, q - R), b = Math.min(n, q + R); tmp[q] = B[q * nb + k] - (pre[b] - pre[a]) / (2 * R); soma += tmp[q]; }
+      const m = soma / (n || 1); let s2 = 0; for (let q = 0; q < n; q++) s2 += (tmp[q] - m) ** 2;
+      const dp = Math.sqrt(s2 / (n || 1)) || 1; for (let q = 0; q < n; q++) B[q * nb + k] = (tmp[q] - m) / dp;
+    }
+    return { B, n, nb };
+  }
+  function correlacao(M, V, L, passo) {
+    const nb = M.nb, m0 = Math.max(0, -L), m1 = Math.min(M.n, V.n - L);
+    if (m1 - m0 < Math.min(3000, 0.7 * V.n)) return null; // só vale se boa parte da gravação estiver sobreposta
+    let c = 0, cnt = 0;
+    for (let q = m0; q < m1; q += passo) { const a = q * nb, b = (q + L) * nb; for (let k = 0; k < nb; k++) c += M.B[a + k] * V.B[b + k]; cnt++; }
+    return c / (cnt * nb);
+  }
+  async function alinhar(vozBlob, g) {
+    const m = biblioteca.find(x => x.id === g.musicaId);
+    if (!m) throw new Error("música não encontrada");
+    const dec = new OfflineAudioContext(1, 1, SR_AL);
+    const [mus, voz] = await Promise.all([
+      fetch(`/biblioteca/${m.id}/${m.arquivo}`).then(r => r.arrayBuffer()).then(a => dec.decodeAudioData(a)),
+      vozBlob.arrayBuffer().then(a => dec.decodeAudioData(a)),
+    ]);
+    const ANTES = 1500, DEPOIS = 4000; // convidado pode ter começado até 15 s depois ou 40 s antes
+    const ini = Math.floor((g.posInicio || 0) / 1000 * SR_AL);
+    const segV = mono(voz, 0, Math.min(voz.length, 90 * SR_AL));
+    const segM = mono(mus, ini, Math.min(mus.length - ini, segV.length + (ANTES + 100) * QUADRO));
+    const M = assinatura(segM), V = assinatura(segV);
+    // busca em todos os deslocamentos (amostrando 1 a cada 3 quadros), depois fina em volta do melhor
+    const corr = [], lags = [];
+    for (let L = -ANTES; L <= DEPOIS; L++) { const c = correlacao(M, V, L, 3); if (c != null) { corr.push(c); lags.push(L); } }
+    if (!corr.length) throw new Error("gravação curta demais");
+    let iMax = 0; for (let i = 1; i < corr.length; i++) if (corr[i] > corr[iMax]) iMax = i;
+    let soma = 0, s2 = 0; for (const c of corr) { soma += c; s2 += c * c; }
+    const media = soma / corr.length, dp = Math.sqrt(Math.max(1e-12, s2 / corr.length - media * media));
+    let seg = -Infinity; for (let i = 0; i < corr.length; i++) if (Math.abs(lags[i] - lags[iMax]) > 30) seg = Math.max(seg, corr[i]);
+    let melhor = lags[iMax], mc = -Infinity;
+    for (let L = lags[iMax] - 4; L <= lags[iMax] + 4; L++) { const c = correlacao(M, V, L, 1); if (c != null && c > mc) { mc = c; melhor = L; } }
+    const z = (corr[iMax] - media) / dp, folga = (corr[iMax] - seg) / dp;
+    return { lag: melhor, confianca: z > 5 && folga > 1 ? "alta" : z > 3.5 ? "média" : "baixa" };
+  }
+
+  // ---------- receber a voz (vem do WhatsApp ou do seletor de arquivos)
+  async function abrirGravacaoDoDueto(duetoId) {
+    if (K.atual && (!duetoId || K.atual.duetoId === duetoId)) return K.atual;
+    const todas = ((await tx("readonly", s => s.getAll()).catch(() => [])) || []).sort((a, b) => b.data - a.data);
+    const g = (duetoId && todas.find(x => x.duetoId === duetoId)) || (duetoId ? null : todas.find(x => x.duetoId)) || (K.atual || todas[0]);
+    if (!g) return null;
+    if (K.atual && K.atual.id === g.id) return K.atual;
+    K.atual = Object.assign({ latencia: latencia(), sync: 0, vozes: [] }, g, { salvo: true });
+    amostras = g.amostras || [];
+    return K.atual;
+  }
+  async function receberVoz(d) {
+    if (!d || !d.url) return;
+    if (typeof irPara === "function") irPara("cantar");
+    const nomeArq = d.nome || "";
+    const m = nomeArq.match(/dueto-([a-z0-9]+)-(.+?)\.[a-z0-9]+$/i);
+    const duetoId = m ? m[1] : null, quem = m ? m[2].trim() : nomeArq.replace(/\.[^.]+$/, "").slice(0, 30) || "Convidado";
+    const g = await abrirGravacaoDoDueto(duetoId);
+    if (!g) { aviso("Chegou uma voz de dueto, mas ainda não há gravação sua para juntar. Grave a sua parte primeiro."); return; }
+    aviso(`Voz de ${quem} recebida. Acertando o tempo…`);
+    let blob;
+    try { blob = await fetch(d.url).then(r => { if (!r.ok) throw new Error(); return r.blob(); }); }
+    catch (e) { aviso("Não consegui abrir o arquivo recebido."); return; }
+    await new Promise(r => setTimeout(r, 60));
+    let al;
+    try { al = await alinhar(blob, g); }
+    catch (e) { aviso("Não consegui ler esse áudio: " + (e.message || "formato?")); return; }
+    g.vozes = (g.vozes || []).filter(v => v.arquivo !== d.arquivo);
+    g.vozes.push({ id: "V" + Date.now(), nome: quem, blob, lag: al.lag, ajuste: 0, vol: 100, mudo: false, confianca: al.confianca, arquivo: d.arquivo || "" });
+    if (g.salvo) await tx("readwrite", s => s.put(Object.assign({}, g))).catch(() => { });
+    invalidarMix(); desenharGrafico(true); mostrarResultado(); listar();
+    aviso(al.confianca === "baixa"
+      ? `Voz de ${quem} adicionada, mas não tive certeza do tempo: ouça e ajuste em "Vozes do dueto".`
+      : `Voz de ${quem} adicionada e sincronizada ✓`);
+  }
+  K.receberVoz = receberVoz;
+  el("kAddVoz").onclick = () => { if (N.escolherVozDueto) N.escolherVozDueto(); else aviso("Atualize o Altar FX para usar o dueto."); };
+
+  function desenharVozes() {
+    const g = K.atual, box = el("kVozes"); box.innerHTML = "";
+    const vozes = (g && g.vozes) || [];
+    el("kVozesDica").classList.toggle("oculto", vozes.length > 0);
+    vozes.forEach(v => {
+      const d = document.createElement("div"); d.className = "k-voz";
+      d.innerHTML = `<div class="k-linha"><b style="flex:1"></b><span class="sub">tempo: ${v.confianca}</span><button class="sec" data-a="mudo"></button><button class="perigo" data-a="tirar">✕</button></div>
+        <div class="k-linha"><span class="sub">Vol.</span><input type="range" min="0" max="200" value="${v.vol}"><span class="sub" data-t="vol">${v.vol}%</span></div>
+        <div class="k-linha"><span class="sub">Tempo</span><button class="sec" data-a="-">−</button><span class="sub" data-t="aj" style="flex:1;text-align:center"></span><button class="sec" data-a="+">+</button></div>`;
+      d.querySelector("b").textContent = "🎤 " + v.nome;
+      const mudo = d.querySelector('[data-a="mudo"]'), aj = d.querySelector('[data-t="aj"]');
+      const pintar = () => { mudo.textContent = v.mudo ? "🔇" : "🔊"; aj.textContent = (v.ajuste > 0 ? "+" : "") + v.ajuste + " ms"; };
+      const mudou = () => { pintar(); invalidarMix(); if (g.salvo) tx("readwrite", s => s.put(Object.assign({}, g))).catch(() => { }); if (ouvindo) { pararOuvir(); ouvir(); } };
+      pintar();
+      mudo.onclick = () => { v.mudo = !v.mudo; mudou(); };
+      d.querySelector('[data-a="-"]').onclick = () => { v.ajuste -= 20; mudou(); };
+      d.querySelector('[data-a="+"]').onclick = () => { v.ajuste += 20; mudou(); };
+      const r = d.querySelector("input");
+      r.oninput = () => { d.querySelector('[data-t="vol"]').textContent = r.value + "%"; };
+      r.onchange = () => { v.vol = +r.value; mudou(); };
+      d.querySelector('[data-a="tirar"]').onclick = () => { if (!confirm(`Tirar a voz de ${v.nome}?`)) return; g.vozes = g.vozes.filter(x => x !== v); desenharVozes(); mudou(); };
+      box.appendChild(d);
+    });
+  }
+
+  // voz que chegou enquanto o app estava fechado
+  setTimeout(() => { try { const p = N.vozRecebida ? N.vozRecebida() : ""; if (p) receberVoz(JSON.parse(p)); } catch (e) { } }, 1500);
+  const aoNativoAnterior = window.aoNativo;
+  window.aoNativo = (evento, d) => {
+    if (evento === "voz-recebida") { try { if (N.vozRecebida) N.vozRecebida(); } catch (e) { } receberVoz(d); return; }
+    return aoNativoAnterior(evento, d);
+  };
 
   // ============================================================ ao entrar / sair da aba
   const entrarAnterior = window.aoEntrarAba;
   window.aoEntrarAba = aba => {
     if (entrarAnterior) entrarAnterior(aba);
-    if (aba === "cantar") { preencherMusicas(); listar(); mostrarLatencia(); desenharGrafico(!gravando && !!K.atual); }
+    if (aba === "cantar") { preencherMusicas(); listar(); mostrarLatencia(); mostrarDueto(); desenharGrafico(!gravando && !!K.atual); }
     else { if (gravando) terminar(); pararOuvir(); }
   };
   K.voltar = () => {
