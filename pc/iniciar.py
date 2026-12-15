@@ -1,4 +1,4 @@
-"""Inicia o Transpositor e mostra os endereços para PC e Android."""
+"""Inicia o Altar FX e mostra os endereços para PC e Android."""
 import uvicorn
 
 from app.processamento import demucs_disponivel, ffmpeg_tem_rubberband
@@ -8,7 +8,7 @@ PORTA = 8765
 
 if __name__ == "__main__":
     ip = ip_local()
-    print("\n=== TRANSPOSITOR ===")
+    print("\n=== ALTAR FX ===")
     print(f"No PC:      http://localhost:{PORTA}")
     print(f"No Android: http://{ip}:{PORTA}  (mesmo Wi-Fi)")
     print(f"Transposição alta qualidade (rubberband): {'SIM' if ffmpeg_tem_rubberband() else 'NÃO - usando modo alternativo'}")

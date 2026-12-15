@@ -9,7 +9,7 @@
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="Transpositor"
+        android:label="Altar FX"
         android:theme="@style/Tema">
 
         <activity
@@ -21,7 +21,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Compartilhar" um vídeo no app do YouTube direto para o Transpositor -->
+            <!-- "Compartilhar" um vídeo no app do YouTube direto para o Altar FX -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

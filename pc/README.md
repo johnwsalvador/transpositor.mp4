@@ -1,4 +1,4 @@
-# Transpositor
+# Altar FX
 
 Aplicativo para **ensaio** e para **tocar no culto** (abertura, louvor, oração, apelo, ofertas, ceia): importa um vídeo do YouTube em **MP4** a partir do link, **muda o tom** (semitons, sem alterar a velocidade), **recorta trechos** e **separa voz e playback**. Roda no PC com Windows e é usado pelo navegador do próprio PC ou do **celular Android** na mesma rede Wi-Fi.
 
@@ -26,7 +26,7 @@ Aba **✝ Culto**, pensada para operar a música durante o culto sem cortes seco
 
 ### Montagem no dia do culto
 
-- **Mais seguro**: notebook com o Transpositor ligado na mesa de som (P2 ou interface) e operado nele mesmo.
+- **Mais seguro**: notebook com o Altar FX ligado na mesa de som (P2 ou interface) e operado nele mesmo.
 - **Celular como controle**: o celular abre o endereço do notebook. Sem Wi-Fi na igreja, ligue o roteador do celular (hotspot), conecte o notebook nele e use o IP mostrado no `iniciar.bat`.
 - O áudio sai do aparelho onde a página está aberta: se a página estiver no celular, o celular é que precisa estar ligado ao som.
 - Teste o repertório antes do culto, com o volume da mesa baixo.
@@ -39,7 +39,7 @@ Interface futurista: tema escuro com neon ciano e magenta, painéis de vidro com
 
 Pré-requisito: [Python 3.12](https://www.python.org/downloads/) (marque *Add python.exe to PATH* na instalação).
 
-1. Baixe ou clone esta pasta para um caminho curto, de preferência **`C:\Transpositor`**.
+1. Baixe ou clone esta pasta para um caminho curto, de preferência **`C:\AltarFX`**.
 2. Dê dois cliques em **`instalar.bat`**. Ele instala o FFmpeg completo (via `winget`, já com o *rubberband* para transposição de alta qualidade), cria o ambiente Python e pergunta se você quer a separação de voz (~1 GB a mais).
 3. Dê dois cliques em **`iniciar.bat`**. O navegador abre em `http://localhost:8765`.
 
@@ -78,8 +78,8 @@ biblioteca/            músicas importadas e versões geradas (não vai para o G
 
 - **Download falha de repente**: o YouTube muda com frequência; o `iniciar.bat` já atualiza o yt-dlp a cada abertura. Se persistir, rode `pip install -U yt-dlp` dentro do `.venv`.
 - **Celular não abre o endereço**: confira se está no mesmo Wi-Fi e se o Firewall do Windows liberou o Python em redes privadas.
-- **"Separação de voz desativada"**: rode o `instalar.bat` de novo e responda **S**. Não use `pip install demucs` solto no prompt: isso instala no Python global, e o Transpositor usa o ambiente próprio dele (`.venv`).
-- **Erro `No such file or directory ... torch\include\...` / "Long Path support"**: o Windows está limitando caminhos a 260 caracteres. O `instalar.bat` chama o `ativar-caminhos-longos.bat`, que libera isso (pede permissão de administrador uma vez). Mantenha a pasta do Transpositor num caminho curto (`C:\Transpositor`).
+- **"Separação de voz desativada"**: rode o `instalar.bat` de novo e responda **S**. Não use `pip install demucs` solto no prompt: isso instala no Python global, e o Altar FX usa o ambiente próprio dele (`.venv`).
+- **Erro `No such file or directory ... torch\include\...` / "Long Path support"**: o Windows está limitando caminhos a 260 caracteres. O `instalar.bat` chama o `ativar-caminhos-longos.bat`, que libera isso (pede permissão de administrador uma vez). Mantenha a pasta do Altar FX num caminho curto (`C:\AltarFX`).
 
 ## Uso responsável
 

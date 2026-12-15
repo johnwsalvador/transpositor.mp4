@@ -1,4 +1,4 @@
-"""Servidor do Transpositor: API + interface web (PC e Android na mesma rede)."""
+"""Servidor do Altar FX: API + interface web (PC e Android na mesma rede)."""
 from __future__ import annotations
 
 import json
@@ -24,7 +24,7 @@ WEB = RAIZ / "web"
 BIBLIOTECA.mkdir(exist_ok=True)
 
 RUBBERBAND = proc.ffmpeg_tem_rubberband()
-app = FastAPI(title="Transpositor")
+app = FastAPI(title="Altar FX")
 TAREFAS: dict[str, dict] = {}
 TRAVA_PESADA = threading.Lock()  # um processamento pesado por vez (CPU)
 

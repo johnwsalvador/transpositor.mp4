@@ -398,7 +398,7 @@ requestAnimationFrame(quadro);
 function mostrarAtualizacao(d) {
   $("#btnVerificar").disabled = false;
   if (d.erro) { $("#infoAtualizacao").textContent = d.erro; $("#btnInstalar").disabled = false; $("#barraAtualizacao").style.display = "none"; return; }
-  if (d.permissao) { $("#infoAtualizacao").textContent = "Ative \"Permitir desta fonte\" para o Transpositor e volte ao app: a instalação continua sozinha."; return; }
+  if (d.permissao) { $("#infoAtualizacao").textContent = "Ative \"Permitir desta fonte\" para o Altar FX e volte ao app: a instalação continua sozinha."; return; }
   if (d.disponivel) {
     $("#faixaAtualizacao").classList.remove("oculto");
     $("#infoAtualizacao").innerHTML = `<b style="color:var(--ciano)">Nova versão ${d.nova}</b> disponível (${d.tamanhoMb} MB).`;

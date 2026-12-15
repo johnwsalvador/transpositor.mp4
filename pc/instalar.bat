@@ -1,14 +1,14 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo === Instalando o Transpositor ===
+echo === Instalando o Altar FX ===
 echo Pasta: %CD%
 echo.
 
 rem --- avisa se a pasta estiver muito "funda" (caminhos longos quebram o PyTorch)
 set "PASTA=%CD%"
 if not "%PASTA:~45,1%"=="" (
-  echo ATENCAO: esta pasta tem um caminho longo. O ideal e mover o Transpositor para C:\Transpositor
+  echo ATENCAO: esta pasta tem um caminho longo. O ideal e mover o Altar FX para C:\AltarFX
   echo.
 )
 
@@ -18,7 +18,7 @@ if errorlevel 1 (
   winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements
 )
 
-rem --- ambiente proprio do Transpositor (nao usa o Python global)
+rem --- ambiente proprio do Altar FX (nao usa o Python global)
 if not exist .venv\Scripts\python.exe (
   py -3.12 -m venv .venv 2>nul || py -3 -m venv .venv 2>nul || python -m venv .venv
 )
@@ -39,7 +39,7 @@ if /i "%SEP%"=="S" (
   if errorlevel 1 (
     echo.
     echo A separacao nao instalou. Confira se os caminhos longos foram liberados
-    echo e se o Transpositor esta numa pasta curta, como C:\Transpositor. Depois rode instalar.bat de novo.
+    echo e se o Altar FX esta numa pasta curta, como C:\AltarFX. Depois rode instalar.bat de novo.
   ) else (
     %PY% -c "import demucs; print('Separacao de voz instalada com sucesso.')"
   )

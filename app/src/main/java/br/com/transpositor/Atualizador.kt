@@ -34,7 +34,7 @@ class Atualizador(private val app: MainActivity) {
             connectTimeout = 15000
             readTimeout = 30000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Transpositor-Android")
+            setRequestProperty("User-Agent", "AltarFX-Android")
             setRequestProperty("Accept", "application/vnd.github+json")
         }
 
@@ -89,7 +89,7 @@ class Atualizador(private val app: MainActivity) {
             try {
                 val pasta = File(app.cacheDir, "atualizacao").apply { mkdirs() }
                 pasta.listFiles()?.forEach { it.delete() }
-                val destino = File(pasta, "Transpositor.apk")
+                val destino = File(pasta, "AltarFX.apk")
                 val con = abrir(url)
                 con.setRequestProperty("Accept", "application/octet-stream")
                 if (con.responseCode != 200) throw IllegalStateException("download respondeu ${con.responseCode}")
@@ -124,7 +124,7 @@ class Atualizador(private val app: MainActivity) {
 
     private fun instalar(apk: File) {
         if (!app.packageManager.canRequestPackageInstalls()) {
-            // O Android exige liberar "instalar apps desconhecidos" para o Transpositor uma única vez
+            // O Android exige liberar "instalar apps desconhecidos" para o Altar FX uma única vez
             pendente = apk
             app.enviar("atualizacao", JSONObject().put("permissao", true))
             app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")))

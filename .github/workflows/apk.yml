@@ -45,20 +45,20 @@ jobs:
       - name: Renomear APKs
         run: |
           mkdir -p saida
-          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "saida/Transpositor-1.0.${{ github.run_number }}-celulares-modernos-arm64.apk"
-          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "saida/Transpositor-1.0.${{ github.run_number }}-celulares-antigos-armv7.apk"
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "saida/AltarFX-1.0.${{ github.run_number }}-celulares-modernos-arm64.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "saida/AltarFX-1.0.${{ github.run_number }}-celulares-antigos-armv7.apk"
           ls -la saida
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Transpositor-APK
+          name: AltarFX-APK
           path: saida/*.apk
 
       - name: Publicar versão
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Transpositor 1.0.${{ github.run_number }}
+          name: Altar FX 1.0.${{ github.run_number }}
           make_latest: "true"
           body: |
             Baixe o APK pelo celular e instale.

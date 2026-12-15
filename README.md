@@ -1,4 +1,4 @@
-# Transpositor (Android)
+# Altar FX (Android)
 
 App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oração, apelo, ofertas, ceia), funcionando **só no celular**, sem PC e sem internet na hora de tocar.
 
@@ -9,7 +9,7 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 - **Tom em tempo real**: −12 a +12 semitons sem mudar a velocidade; o tom fica salvo em cada música e mostra a tonalidade nova (G → A).
 - **Trecho**: define início e fim que a música vai tocar.
 - **Modo Culto**: repertório por momento, entrada e saída suaves, *Parar suave*, *Próxima* com transição (crossfade), **loop A-B** contínuo para oração e apelo, volume geral; a tela fica acesa enquanto toca.
-- **Enviar** (WhatsApp, Drive…) ou **salvar em Downloads/Transpositor**.
+- **Enviar** (WhatsApp, Drive…) ou **salvar em Downloads/Altar FX**.
 - Interface futurista (neon, painéis de vidro), fontes embutidas.
 
 ## Instalar no celular
@@ -23,7 +23,7 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 
 - Ao abrir, o app confere sozinho se há versão nova e mostra a faixa **Nova versão disponível** no topo.
 - Ou, na aba **Buscar**, cartão **Aplicativo**: **Verificar atualização** → **Baixar e instalar**.
-- O app baixa o APK certo para o processador do celular (arm64 ou armv7) direto das *Releases* do GitHub e abre o instalador do Android. Na primeira vez, o Android pede para **permitir instalar apps desta fonte** para o Transpositor; depois de permitir, volte ao app e a instalação continua.
+- O app baixa o APK certo para o processador do celular (arm64 ou armv7) direto das *Releases* do GitHub e abre o instalador do Android. Na primeira vez, o Android pede para **permitir instalar apps desta fonte** para o Altar FX; depois de permitir, volte ao app e a instalação continua.
 - As músicas e configurações são mantidas.
 - No mesmo cartão, **Atualizar motor do YouTube** baixa a versão mais nova do yt-dlp (útil quando a busca ou o download param de funcionar).
 
@@ -35,7 +35,7 @@ A cada envio para a branch `main`, o GitHub Actions (`.github/workflows/apk.yml`
 
 ## Versão para PC (Windows)
 
-A pasta [`pc/`](pc/) tem a versão para Windows, que inclui a **separação de voz e playback** (Demucs). Baixe o repositório em *Code → Download ZIP*, copie a pasta `pc` para `C:\Transpositor` e siga o [README da pasta](pc/README.md).
+A pasta [`pc/`](pc/) tem a versão para Windows, que inclui a **separação de voz e playback** (Demucs). Baixe o repositório em *Code → Download ZIP*, copie a pasta `pc` para `C:\AltarFX` e siga o [README da pasta](pc/README.md).
 
 ## Estrutura
 

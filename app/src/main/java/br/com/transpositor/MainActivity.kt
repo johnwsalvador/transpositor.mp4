@@ -164,12 +164,12 @@ class MainActivity : Activity() {
             val valores = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, nome)
                 put(MediaStore.Downloads.MIME_TYPE, tipoMime(f))
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Transpositor")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Altar FX")
             }
             val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores)
                 ?: return "Não foi possível salvar."
             contentResolver.openOutputStream(uri)?.use { saida -> f.inputStream().use { it.copyTo(saida) } }
-            "Salvo em Downloads/Transpositor/$nome"
+            "Salvo em Downloads/Altar FX/$nome"
         } catch (e: Exception) {
             "Não foi possível salvar: ${e.message}"
         }

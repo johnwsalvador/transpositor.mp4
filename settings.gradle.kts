@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Transpositor"
+rootProject.name = "AltarFX"
 include(":app")

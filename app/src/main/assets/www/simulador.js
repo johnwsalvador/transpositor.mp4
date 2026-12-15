@@ -22,7 +22,7 @@ if (!window.Nativo) (function () {
     biblioteca: () => JSON.stringify(bib),
     atualizarInfo: (id, j) => { const m = bib.find(x => x.id === id); Object.assign(m, JSON.parse(j)); return JSON.stringify(m); },
     apagar: id => bib.splice(bib.findIndex(x => x.id === id), 1),
-    compartilhar: () => {}, salvarEmDownloads: () => "Salvo em Downloads/Transpositor", importarArquivo: () => {},
+    compartilhar: () => {}, salvarEmDownloads: () => "Salvo em Downloads/Altar FX", importarArquivo: () => {},
     procurar: termo => { const t = "s" + Date.now(); enviar("resultados", { tarefa: t, itens: [1, 2, 3].map(i => ({ id: "v" + i, titulo: `${termo} – resultado ${i}`, canal: "Canal " + i, duracao: 200 + i * 31, capa: "icone.svg", url: "https://youtu.be/v" + i })) }); return t; },
     baixar: () => { const t = "d" + Date.now(); enviar("progresso", { tarefa: t, progresso: 45 }); return t; },
     cancelar: () => {}, atualizarMotorYoutube: () => {},
