@@ -89,7 +89,7 @@ class PedidoProcesso(BaseModel):
     formato: str = Field("mp4", pattern="^(mp4|mp3)$")
 
 
-MOMENTOS = ["Abertura", "Louvor", "Adoração", "Oração", "Palavra", "Apelo", "Ofertas", "Ceia", "Encerramento"]
+MOMENTOS = ["Abertura", "Louvor", "Adoração", "Oração", "Palavra", "Apelo", "Ofertas", "Ceia", "Encerramento", "Playback"]
 
 
 class PedidoCulto(BaseModel):
@@ -107,6 +107,12 @@ def _tarefa_download(tarefa: dict, url: str):
         shutil.rmtree(pasta, ignore_errors=True)
         raise
     (pasta / "versoes").mkdir(exist_ok=True)
+    # título com "playback", "instrumental" ou "karaokê" já entra marcado como Playback
+    if re.search(r"playback|play back|instrumental|karaok", meta.get("titulo", ""), re.I):
+        arq = pasta / "info.json"
+        info = json.loads(arq.read_text(encoding="utf-8"))
+        info["momentos"] = ["Playback"]
+        arq.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"id": pasta.name, **meta}
 
 

@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const N = window.Nativo;
 const NOTAS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const NOMES = {"C":"Dó","C#":"Dó#","D":"Ré","D#":"Ré#","E":"Mi","F":"Fá","F#":"Fá#","G":"Sol","G#":"Sol#","A":"Lá","A#":"Lá#","B":"Si"};
-const MOMENTOS = ["Abertura","Louvor","Adoração","Oração","Palavra","Apelo","Ofertas","Ceia","Encerramento"];
+const MOMENTOS = ["Abertura","Louvor","Adoração","Oração","Palavra","Apelo","Ofertas","Ceia","Encerramento","Playback"];
 
 let biblioteca = [], atual = null, filtroMomento = "Todos", estado = {};
 const tarefas = {}; // tarefa -> { tipo, botao }

@@ -17,9 +17,12 @@ Aplicativo para **ensaio** e para **tocar no culto** (abertura, louvor, oração
 
 ## Modo Culto
 
+Músicas cujo título tem *playback*, *instrumental* ou *karaokê* já entram marcadas como **Playback**; no Culto, o filtro **Playback** mostra só elas.
+
+
 Aba **✝ Culto**, pensada para operar a música durante o culto sem cortes secos:
 
-- **Repertório por momento**: no modo Ensaio, abra a música e marque em *Uso no culto* os momentos (Abertura, Louvor, Adoração, Oração, Palavra, Apelo, Ofertas, Ceia, Encerramento) e qual arquivo tocar (original ou uma versão gerada, por exemplo o playback em outro tom). No Culto, filtre por momento.
+- **Repertório por momento**: no modo Ensaio, abra a música e marque em *Uso no culto* os momentos (Abertura, Louvor, Adoração, Oração, Palavra, Apelo, Ofertas, Ceia, Encerramento, **Playback**) e qual arquivo tocar (original ou uma versão gerada, por exemplo o playback em outro tom). No Culto, filtre por momento.
 - **Entrada e saída suaves**: tocar entra com fade-in; **Parar suave** abaixa o volume aos poucos (2, 4 ou 8 s).
 - **Próxima com transição**: a música atual sai enquanto a próxima entra (crossfade), sem silêncio no meio.
 - **Fundo contínuo (loop A-B)**: marque A e B num trecho instrumental e ligue o loop; ele repete sem parar enquanto o pastor ora ou faz o apelo, com emenda suavizada. Para sair, use *Parar suave*.

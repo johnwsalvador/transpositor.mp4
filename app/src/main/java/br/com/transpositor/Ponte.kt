@@ -143,7 +143,10 @@ class Ponte(private val app: MainActivity) {
                     put("canal", meta.optString("channel", meta.optString("uploader", "")))
                     put("duracao", meta.optDouble("duration", 0.0))
                     put("url", url)
-                    put("momentos", JSONArray())
+                    // título com "playback", "instrumental" ou "karaokê" já entra marcado como Playback
+                    val ehPlayback = Regex("playback|play back|instrumental|karaok", RegexOption.IGNORE_CASE)
+                        .containsMatchIn(meta.optString("title", ""))
+                    put("momentos", if (ehPlayback) JSONArray().put("Playback") else JSONArray())
                     put("semitons", 0)
                     put("tomOriginal", "")
                     put("criado", System.currentTimeMillis())
