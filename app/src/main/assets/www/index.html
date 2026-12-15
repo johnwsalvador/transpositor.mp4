@@ -23,7 +23,7 @@
     <section class="card">
       <h2>Procurar no YouTube</h2>
       <div class="linha">
-        <input type="search" id="busca" placeholder="Música, artista… ou cole o link" autocomplete="off" enterkeyhint="search">
+        <div class="campo-sugest"><input type="text" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="search" id="busca" placeholder="Música, artista… ou cole o link"><div class="sugestoes oculto" id="sugestoes"></div></div>
         <button id="btnBuscar">Buscar</button>
       </div>
       <span class="rotulo">Salvar como</span>
@@ -176,7 +176,7 @@
         </div>
         <div class="barra" id="rpBarra"><i></i></div>
         <button class="sec" id="rpImportarLink" style="width:100%;margin-top:8px">＋ Importar cifra pelo link</button>
-        <input type="search" id="rpBusca" placeholder="Nome, artista, trecho da letra ou acordes" autocomplete="off">
+        <input type="text" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="search" id="rpBusca" placeholder="Nome, artista, trecho da letra ou acordes">
         <select id="rpArtista" style="margin-top:8px"></select>
         <div class="sub" id="rpContagem" style="margin:10px 0 6px"></div>
         <div class="lista" id="rpMusicas"></div>

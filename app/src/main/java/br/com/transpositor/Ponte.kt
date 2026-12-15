@@ -188,6 +188,31 @@ class Ponte(private val app: MainActivity) {
     @JavascriptInterface
     fun estadoPrevia(): String = app.previa.estadoJson
 
+    // ------------------------------------------------------------ sugestões de pesquisa (as mesmas do YouTube)
+    private val filaSugestoes = Executors.newSingleThreadExecutor()
+
+    @JavascriptInterface
+    fun sugestoes(termo: String) {
+        filaSugestoes.execute {
+            try {
+                val q = java.net.URLEncoder.encode(termo, "UTF-8")
+                val con = (java.net.URL("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=pt-BR&gl=BR&q=$q")
+                    .openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 5000; readTimeout = 5000
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0")
+                }
+                val bytes = con.inputStream.use { it.readBytes() }
+                val cs = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE).find(con.contentType ?: "")?.groupValues?.get(1) ?: "UTF-8"
+                con.disconnect()
+                val txt = try { String(bytes, java.nio.charset.Charset.forName(cs)) } catch (e: Exception) { String(bytes, Charsets.UTF_8) }
+                val lista = JSONArray(txt).optJSONArray(1) ?: JSONArray()
+                app.enviar("sugestoes", JSONObject().put("termo", termo).put("itens", lista))
+            } catch (e: Exception) {
+                // sem internet: sem sugestões (o teclado continua sugerindo palavras)
+            }
+        }
+    }
+
     /** Lê uma página da internet (para importar cifra pelo link). Resposta no evento "pagina". */
     @JavascriptInterface
     fun buscarPagina(url: String): String {

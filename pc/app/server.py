@@ -176,6 +176,25 @@ def procurar(q: str):
         raise HTTPException(502, f"Não foi possível buscar no YouTube agora: {e}") from e
 
 
+@app.get("/api/sugestoes")
+def sugestoes(q: str):
+    """Sugestões de pesquisa do YouTube enquanto digita."""
+    import urllib.parse
+    import urllib.request
+    termo = q.strip()
+    if len(termo) < 2:
+        return []
+    url = ("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=pt-BR&gl=BR&q="
+           + urllib.parse.quote(termo))
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 Firefox/133.0"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            cs = r.headers.get_content_charset() or "utf-8"
+            return json.loads(r.read().decode(cs, errors="replace"))[1][:8]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 @app.get("/api/previa")
 def previa(url: str):
     if not re.search(r"(youtube\.com|youtu\.be)/", url):

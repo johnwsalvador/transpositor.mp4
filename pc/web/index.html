@@ -23,7 +23,7 @@
   <section class="card">
     <h2>Procurar no YouTube</h2>
     <div class="linha">
-      <input type="search" id="url" placeholder="Nome da música, artista… ou cole o link" autocomplete="off" enterkeyhint="search">
+      <input type="text" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="search" id="url" list="sugestoesYT" placeholder="Nome da música, artista… ou cole o link"><datalist id="sugestoesYT"></datalist>
       <button id="btnBaixar">Buscar</button>
     </div>
     <div class="barra" id="barraDown"><i></i></div>
@@ -339,6 +339,22 @@ previaAudio.addEventListener("timeupdate", () => {
   if (previa.el && previaAudio.duration) previa.el.querySelector(".pv-tempo").textContent = `${paraTxt(previaAudio.currentTime).replace(/\.\d$/, "")} / ${paraTxt(previaAudio.duration).replace(/\.\d$/, "")}`;
 });
 previaAudio.addEventListener("ended", pararPrevia);
+
+// sugestões de pesquisa do YouTube enquanto digita
+let tSugest;
+$("#url").addEventListener("input", e => {
+  clearTimeout(tSugest);
+  const t = e.target.value.trim();
+  if (t.length < 2 || ehLink(t)) { $("#sugestoesYT").innerHTML = ""; return; }
+  tSugest = setTimeout(async () => {
+    try {
+      const itens = await api(`/api/sugestoes?q=${encodeURIComponent(t)}`);
+      if ($("#url").value.trim() !== t) return;
+      $("#sugestoesYT").innerHTML = "";
+      itens.slice(0, 8).forEach(s => { const o = document.createElement("option"); o.value = s; $("#sugestoesYT").appendChild(o); });
+    } catch (err) {}
+  }, 250);
+});
 
 async function procurar(termo) {
   pararPrevia();

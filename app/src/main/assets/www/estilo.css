@@ -72,7 +72,7 @@ h2::before { content:"//"; color:var(--mag); }
 #tituloMusica::before { content:"▶"; color:var(--mag); font-size:12px; }
 
 input, select, button { font:inherit; color:inherit; }
-input[type=text], input[type=url], select {
+input[type=text], input[type=url], input[type=search], select {
   width:100%; background:rgba(3,6,16,.7); border:1px solid rgba(0,240,255,.2); border-radius:12px; padding:12px 14px;
   outline:none; transition:border-color .2s, box-shadow .2s;
 }
@@ -383,3 +383,18 @@ body.com-barra main { padding-bottom:190px; }
 .res-acoes button { padding:9px 12px; font-size:10px; letter-spacing:1px; flex:0 0 auto; }
 .res-acoes .pv-tempo { flex:1; font-size:12px; text-align:center; white-space:nowrap; }
 .res-acoes .res-importar { margin-left:auto; }
+
+/* sugestões de pesquisa */
+.campo-sugest { position:relative; flex:1; min-width:0; }
+.sugestoes { position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:40; border-radius:14px; overflow:hidden;
+  background:#080c1c; border:1px solid var(--ciano); box-shadow:0 12px 34px rgba(0,0,0,.6), var(--brilho); }
+.sugestao { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:transparent; box-shadow:none; border-radius:0;
+  padding:12px 12px; font:500 16px "Rajdhani", sans-serif; letter-spacing:0; text-transform:none; color:var(--sub);
+  border-bottom:1px solid rgba(0,240,255,.08); }
+.sugestao:last-child { border-bottom:0; }
+.sugestao:hover, .sugestao:active { background:rgba(0,240,255,.1); box-shadow:none; }
+.sugestao span { color:var(--ciano); flex:0 0 auto; }
+.sugestao em { flex:1; font-style:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sugestao em b { color:#fff; font-weight:700; }
+.sugestao i { font-style:normal; color:var(--sub); padding:0 4px; flex:0 0 auto; }
+#abaBuscar > .card:first-child { z-index:6; }

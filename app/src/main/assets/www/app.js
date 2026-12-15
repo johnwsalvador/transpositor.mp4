@@ -84,6 +84,8 @@ window.aoNativo = (evento, d) => {
     if (t && t.botao) { t.botao.textContent = "Importar"; t.botao.disabled = false; }
     $("#btnBuscar").disabled = false;
     $("#msgBusca").className = "msg erro"; $("#msgBusca").textContent = d.mensagem;
+  } else if (evento === "sugestoes") {
+    window.mostrarSugestoes(d);
   } else if (evento === "previa") {
     window.aoPrevia(d);
   } else if (evento === "aviso") {
@@ -119,6 +121,7 @@ function importar(url, botao) {
 
 function procurar(termo) {
   pararPrevia();
+  if (typeof esconderSugestoes === "function") esconderSugestoes();
   $("#btnBuscar").disabled = true;
   $("#resultados").innerHTML = "";
   $("#msgBusca").className = "msg";
@@ -201,6 +204,40 @@ $("#btnBuscar").onclick = () => {
 };
 $("#busca").addEventListener("keydown", e => { if (e.key === "Enter") { e.target.blur(); $("#btnBuscar").click(); } });
 $("#busca").addEventListener("input", e => $("#btnBuscar").textContent = ehLink(e.target.value) ? "Importar" : "Buscar");
+
+// ---------------------------------------------------------------- sugestões de pesquisa do YouTube enquanto digita
+let tSugest, ultimoPedido = "";
+function esconderSugestoes() { $("#sugestoes").classList.add("oculto"); $("#sugestoes").innerHTML = ""; }
+$("#busca").addEventListener("input", e => {
+  clearTimeout(tSugest);
+  const t = e.target.value.trim();
+  if (t.length < 2 || ehLink(t) || !N.sugestoes) { esconderSugestoes(); return; }
+  tSugest = setTimeout(() => { ultimoPedido = t; N.sugestoes(t); }, 250);
+});
+window.mostrarSugestoes = d => {
+  const atual = $("#busca").value.trim();
+  if (d.termo !== ultimoPedido || d.termo !== atual || document.activeElement !== $("#busca")) return;
+  const box = $("#sugestoes"); box.innerHTML = "";
+  (d.itens || []).slice(0, 8).forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sugestao";
+    const i = s.toLowerCase().indexOf(atual.toLowerCase());
+    b.innerHTML = "<span>⌕</span>";
+    const txtEl = document.createElement("em");
+    if (i === 0) { txtEl.textContent = s.slice(0, atual.length); const r = document.createElement("b"); r.textContent = s.slice(atual.length); txtEl.appendChild(r); }
+    else txtEl.textContent = s;
+    b.appendChild(txtEl);
+    const usar = document.createElement("i"); usar.textContent = "↖"; usar.title = "Completar";
+    usar.onmousedown = ev => { ev.preventDefault(); ev.stopPropagation(); };
+    usar.onclick = ev => { ev.stopPropagation(); $("#busca").value = s + " "; $("#busca").focus(); $("#busca").dispatchEvent(new Event("input")); };
+    b.appendChild(usar);
+    b.onmousedown = ev => ev.preventDefault();
+    b.onclick = () => { $("#busca").value = s; esconderSugestoes(); $("#busca").blur(); procurar(s); };
+    box.appendChild(b);
+  });
+  box.classList.toggle("oculto", !box.children.length);
+};
+$("#busca").addEventListener("blur", () => setTimeout(esconderSugestoes, 150));
 $("#btnArquivo").onclick = () => N.importarArquivo();
 
 // ---------------------------------------------------------------- biblioteca
