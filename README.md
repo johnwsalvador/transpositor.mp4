@@ -10,7 +10,7 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 - **Importar** em MP4 (vídeo até 720p) ou só áudio (arquivo menor). Também importa arquivos do celular (ex.: playback separado no PC).
 - **Tom em tempo real**: −12 a +12 semitons sem mudar a velocidade; o tom fica salvo em cada música e mostra a tonalidade nova (G → A).
 - **Trecho**: define início e fim que a música vai tocar.
-- **Modo Culto**: repertório por momento, entrada e saída suaves, *Parar suave*, *Próxima* com transição (crossfade), **loop A-B** contínuo para oração e apelo, volume geral; a tela fica acesa enquanto toca.
+- **Modo Culto**: repertório por momento (inclui **Playback**: títulos com *playback*, *instrumental* ou *karaokê* já entram marcados), entrada e saída suaves, *Parar suave*, *Próxima* com transição (crossfade), **loop A-B** contínuo para oração e apelo, volume geral; a tela fica acesa enquanto toca.
 - **Cifras** (nova aba, no mesmo visual futurista), dividida em três partes:
   - **Repertório**: busca por nome, artista, trecho da letra ou dos acordes; filtro por artista; leitor com **transpor**, zoom (A− A+), tom original → tom atual e **desenho dos acordes** (violão, viola em Cebolão Mi/Ré e Rio Abaixo, teclado).
   - **Listas**: monta a lista do culto, **salva repertórios** com nome, abre, renomeia, duplica, copia como texto (para WhatsApp) e exclui; cada música guarda o tom em que foi transposta; **Abrir em sequência** navega ◀ ▶ pela lista. As listas do app de repertório antigo são trazidas automaticamente.
