@@ -369,3 +369,7 @@ body.com-barra main { padding-bottom:190px; }
 .bc-tom { font:900 16px "Orbitron", sans-serif; color:#fff; text-shadow:0 0 10px var(--ciano); min-width:30px; text-align:center; }
 #bcRolar.ligado { background:linear-gradient(90deg, rgba(0,240,255,.25), rgba(255,43,214,.2)); color:#fff; border-color:var(--ciano); }
 .bc-abrir { position:fixed; right:12px; bottom:14px; z-index:30; font-size:10px; padding:10px 14px; }
+
+#rpModalImportar textarea { width:100%; background:rgba(3,6,16,.7); border:1px solid rgba(0,240,255,.2); border-radius:12px; padding:10px 12px;
+  color:var(--txt); font:14px/1.4 "Courier New", monospace; outline:none; resize:vertical; user-select:text; -webkit-user-select:text; }
+#rpModalImportar input[type=text], #rpModalImportar input[type=url] { min-width:0; }

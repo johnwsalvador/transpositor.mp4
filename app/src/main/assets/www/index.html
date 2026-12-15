@@ -175,6 +175,7 @@
           <button class="sec" id="rpImportar">📁 Arquivo do celular</button>
         </div>
         <div class="barra" id="rpBarra"><i></i></div>
+        <button class="sec" id="rpImportarLink" style="width:100%;margin-top:8px">＋ Importar cifra pelo link</button>
         <input type="search" id="rpBusca" placeholder="Nome, artista, trecho da letra ou acordes" autocomplete="off">
         <select id="rpArtista" style="margin-top:8px"></select>
         <div class="sub" id="rpContagem" style="margin:10px 0 6px"></div>
@@ -199,6 +200,7 @@
           <button class="sec" id="rpTocar">▶ Música</button>
         </div>
         <div class="rp-nota oculto" id="rpNota"></div>
+        <button class="perigo oculto" id="rpExcluir" style="width:100%;margin-bottom:10px">🗑 Excluir esta cifra importada</button>
         <div class="cifra-neon" id="rpCifra"></div>
       </section>
     </div>
@@ -278,6 +280,23 @@
     <div class="linha oculto" id="rpAcNav"><button class="sec" id="rpAcAnt">◀</button><span class="sub" id="rpAcPos" style="text-align:center"></span><button class="sec" id="rpAcProx">▶</button></div>
     <div class="rp-grade" id="rpGrade"></div>
     <button class="sec" id="rpAcFechar" style="width:100%;margin-top:12px">Fechar</button>
+  </div>
+</div>
+<div class="modal oculto" id="rpModalImportar">
+  <div class="card modal-caixa">
+    <h2>Importar cifra</h2>
+    <div class="sub" style="margin-bottom:8px">Cole o link da página da cifra (Cifra Club, Cifras.com.br, Banana Cifras…).</div>
+    <div class="linha"><input type="url" id="imUrl" placeholder="https://www.cifraclub.com.br/…" autocomplete="off"><button id="imLer">Ler</button></div>
+    <div class="msg" id="imMsg"></div>
+    <button class="sec" id="imColar" style="width:100%;margin-top:6px">✎ Prefiro colar o texto da cifra</button>
+    <div id="imCampos" class="oculto">
+      <span class="rotulo">Música</span>
+      <input type="text" id="imTitulo" placeholder="Nome da música">
+      <div class="grade" style="margin-top:8px"><input type="text" id="imArtista" placeholder="Artista"><input type="text" id="imTom" placeholder="Tom (ex.: G)"></div>
+      <span class="rotulo">Cifra (acordes em cima da letra)</span>
+      <textarea id="imTexto" rows="10" placeholder="[Intro] G  D  Em  C&#10;&#10;G            D&#10;Letra da música…"></textarea>
+    </div>
+    <div class="acoes-musica" style="margin-top:12px"><button class="sec" id="imCancelar">Cancelar</button><button id="imSalvar">💾 Salvar</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>

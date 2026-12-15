@@ -147,6 +147,47 @@ class Ponte(private val app: MainActivity) {
         return tarefa
     }
 
+    /** Lê uma página da internet (para importar cifra pelo link). Resposta no evento "pagina". */
+    @JavascriptInterface
+    fun buscarPagina(url: String): String {
+        val tarefa = bib.novoId()
+        filaRede.execute {
+            try {
+                var endereco = url.trim()
+                fun abrirCon(u: String) = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 15000; readTimeout = 20000; instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
+                    setRequestProperty("Accept", "text/html,application/xhtml+xml")
+                    setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9")
+                }
+                var con = abrirCon(endereco)
+                var saltos = 0
+                while (con.responseCode in 300..399 && saltos < 5) {
+                    val loc = con.getHeaderField("Location") ?: break
+                    endereco = java.net.URL(java.net.URL(endereco), loc).toString()
+                    con.disconnect(); con = abrirCon(endereco); saltos++
+                }
+                if (con.responseCode != 200) throw IllegalStateException("o site respondeu ${con.responseCode}")
+                val bytes = con.inputStream.use { ent ->
+                    val saida = java.io.ByteArrayOutputStream(); val buf = ByteArray(32 * 1024); var total = 0
+                    while (true) { val n = ent.read(buf); if (n < 0 || total > 4_000_000) break; saida.write(buf, 0, n); total += n }
+                    saida.toByteArray()
+                }
+                val tipo = con.contentType ?: ""
+                con.disconnect()
+                val inicio = String(bytes, 0, minOf(bytes.size, 3000), Charsets.ISO_8859_1)
+                val cs = Regex("charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE).find(tipo)?.groupValues?.get(1)
+                    ?: Regex("<meta[^>]+charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE).find(inicio)?.groupValues?.get(1)
+                    ?: "UTF-8"
+                val html = try { String(bytes, java.nio.charset.Charset.forName(cs)) } catch (e: Exception) { String(bytes, Charsets.UTF_8) }
+                app.enviar("pagina", JSONObject().put("tarefa", tarefa).put("ok", true).put("url", endereco).put("html", html))
+            } catch (e: Exception) {
+                app.enviar("pagina", JSONObject().put("tarefa", tarefa).put("ok", false).put("mensagem", "Não consegui abrir a página (${e.message})."))
+            }
+        }
+        return tarefa
+    }
+
     @JavascriptInterface
     fun cancelar(tarefa: String) {
         try {

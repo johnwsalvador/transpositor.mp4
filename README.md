@@ -34,6 +34,12 @@ O repertório de cifras fica guardado neste repositório em `dados/cifras.pacote
 
 Também dá para importar um `cifras.pacote` que esteja no celular (**📁 Arquivo do celular**).
 
+### Importar uma cifra pelo link
+
+Na aba **Cifras → Repertório**, toque em **＋ Importar cifra pelo link**, cole o endereço da página (Cifra Club, Cifras.com.br, Banana Cifras…) e toque em **Ler**. O app lê nome, artista, tom e a cifra; confira e toque em **💾 Salvar**. Se o site não deixar ler a página, use **Prefiro colar o texto da cifra**.
+
+As cifras importadas ficam em **⭐ Minhas cifras importadas**, entram na busca (inclusive por trecho da letra), no transpor, nos acordes e nas listas, e **não somem** quando o pacote do GitHub é atualizado. Dá para excluir uma importada pelo botão 🗑 no leitor.
+
 **Para atualizar o repertório no GitHub:** gere o pacote novo no app de repertório do PC (*Gerar pacote para o celular*) com a mesma senha e substitua o arquivo `dados/cifras.pacote` (enviar este arquivo não gera APK novo).
 
 ### Tocar junto

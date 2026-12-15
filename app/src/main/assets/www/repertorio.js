@@ -14,8 +14,11 @@
   function abrirDB() {
     if (R._db) return R._db;
     R._db = new Promise((res, rej) => {
-      const r = indexedDB.open("altarfx-repertorio", 1);
-      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("kv"); d.createObjectStore("musicas"); };
+      const r = indexedDB.open("altarfx-repertorio", 2);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        ["kv", "musicas", "importadas"].forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); });
+      };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
     });
@@ -43,7 +46,14 @@
       r.onerror = () => res(null);
     });
   }
+  const dbTodos = s => abrirDB().then(d => new Promise((res, rej) => {
+    const q = d.transaction(s).objectStore(s).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error);
+  }));
+  const dbDel = (s, k) => abrirDB().then(d => new Promise((res, rej) => {
+    const t = d.transaction(s, "readwrite"); t.objectStore(s).delete(k); t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+  }));
   function htmlDaMusica(k) {
+    if (k.startsWith("importadas/")) return dbGet("importadas", k).catch(() => null).then(r => r && r.html);
     const ik = k.normalize("NFC");
     return dbGet("musicas", ik).catch(() => null).then(h => h || (R.meta && R.meta.fonte === "antigo" ? dbAntigoGet("musicas", ik) : null));
   }
@@ -128,20 +138,39 @@
       const it = { k, ik: k.normalize("NFC"), titulo: mu.titulo, artista: d.artista, tom: mu.tom || "", nt: ntx(mu.titulo), na: ntx(d.artista) };
       R.porChave[k] = it; R.todas.push(it);
     }));
-    const sel = el("rpArtista"), ant = ler("rpArtista", "");
-    sel.innerHTML = `<option value="">Todos os artistas (${R.todas.length.toLocaleString("pt-BR")})</option>` +
-      m.dados.map((d, i) => `<option value="${i}">${esc(d.artista)} (${d.musicas.length})</option>`).join("");
-    const i = m.dados.findIndex(d => d.pasta === ant); sel.value = i >= 0 ? String(i) : "";
+    incluirImportadas(); montarSelect();
     const dt = new Date(m.criado || Date.now()).toLocaleDateString("pt-BR");
     status(`${R.todas.length.toLocaleString("pt-BR")} cifras · pacote de ${dt}`);
     el("rpBaixar").textContent = "☁ Atualizar cifras";
     setTimeout(montarIndice, 400);
     desenharLista(); desenharListaAtual(); desenharSalvas();
   }
+  /* cifras importadas pelo link entram como um "artista" próprio */
+  R.importadas = [];
+  function itemImportada(x) {
+    return { k: x.k, ik: x.k, titulo: x.titulo, artista: x.artista || "Importada", tom: x.tom || "", nt: ntx(x.titulo), na: ntx(x.artista), imp: true, url: x.url || "" };
+  }
+  function incluirImportadas() {
+    R.todas = R.todas.filter(it => !it.imp);
+    Object.keys(R.porChave).forEach(k => { if (k.startsWith("importadas/")) delete R.porChave[k]; });
+    R.importadas.slice().sort((a, b) => a.titulo.localeCompare(b.titulo, "pt")).forEach(x => {
+      const it = itemImportada(x); R.porChave[it.k] = it; R.todas.unshift(it);
+      if (R.idx) R.idx[it.ik] = { ln: ntx(x.ln), cn: ntx(x.cn) };
+    });
+  }
+  function montarSelect() {
+    const sel = el("rpArtista"), ant = ler("rpArtista", ""), dados = R.meta ? R.meta.dados : [];
+    sel.innerHTML = `<option value="">Todos os artistas (${R.todas.length.toLocaleString("pt-BR")})</option>` +
+      (R.importadas.length ? `<option value="imp">⭐ Minhas cifras importadas (${R.importadas.length})</option>` : "") +
+      dados.map((d, i) => `<option value="${i}">${esc(d.artista)} (${d.musicas.length})</option>`).join("");
+    if (ant === "imp" && R.importadas.length) sel.value = "imp";
+    else { const i = dados.findIndex(d => d.pasta === ant); sel.value = i >= 0 ? String(i) : ""; }
+  }
   /* índice de letras e acordes para a busca por trecho (montado aos poucos) */
   function montarIndice() {
-    if (R.idx || !R.meta) return;
-    const ks = Object.keys(R.meta.indice || {}), idx = {};
+    if (R.idx) return;
+    const ks = Object.keys((R.meta && R.meta.indice) || {}), idx = {};
+    R.importadas.forEach(x => { idx[x.k] = { ln: ntx(x.ln), cn: ntx(x.cn) }; });
     let i = 0;
     (function passo() {
       const fim = Math.min(ks.length, i + 400);
@@ -154,19 +183,24 @@
   }
   async function iniciar() {
     migrarListas();
+    R.importadas = await dbTodos("importadas").catch(() => []);
     let m = await dbGet("kv", "meta").catch(() => null);
     if (!m) {
       const a = await dbAntigoGet("kv", "pacote");
       if (a && a.dados) { m = Object.assign({}, a, { fonte: "antigo" }); dbPut("kv", "meta", m).catch(() => { }); }
     }
     if (m) usarMeta(m);
-    else { status("Importe o pacote de cifras (cifras.pacote) gerado no PC."); desenharListaAtual(); desenharSalvas(); }
+    else {
+      incluirImportadas(); montarSelect(); setTimeout(montarIndice, 300); desenharLista();
+      status(R.importadas.length ? `${R.importadas.length} cifra(s) importada(s) · baixe o repertório completo abaixo` : "Baixe o repertório de cifras para usar no celular.");
+      desenharListaAtual(); desenharSalvas();
+    }
   }
 
   // ============================================================ busca e lista de músicas
   function desenharLista() {
     const ul = el("rpMusicas");
-    if (!R.meta) { ul.innerHTML = ""; return; }
+    if (!R.todas.length) { ul.innerHTML = ""; el("rpContagem").textContent = ""; return; }
     const q = ntx(el("rpBusca").value);
     let res = [];
     if (q) {
@@ -180,9 +214,14 @@
       res = nome.concat(letra, cifra);
       el("rpContagem").textContent = res.length ? `${res.length} encontrada(s)` + (!R.idx && q.length >= 3 ? " · preparando a busca por letra…" : "") : "Nada encontrado.";
     } else {
-      const d = R.meta.dados[el("rpArtista").value];
-      res = (d ? d.musicas.map(mu => R.porChave[d.pasta + "/" + mu.arquivo]) : R.todas.slice(0, 0)).filter(Boolean).map(it => ({ it, tipo: "" }));
-      el("rpContagem").textContent = d ? `${d.artista}: ${res.length} músicas` : "Escolha um artista ou digite o nome, um trecho da letra ou dos acordes.";
+      const v = el("rpArtista").value, d = R.meta && v !== "imp" ? R.meta.dados[v] : null;
+      if (v === "imp") {
+        res = R.todas.filter(it => it.imp).map(it => ({ it, tipo: "" }));
+        el("rpContagem").textContent = `Minhas cifras importadas: ${res.length}`;
+      } else {
+        res = (d ? d.musicas.map(mu => R.porChave[d.pasta + "/" + mu.arquivo]) : []).filter(Boolean).map(it => ({ it, tipo: "" }));
+        el("rpContagem").textContent = d ? `${d.artista}: ${res.length} músicas` : "Escolha um artista ou digite o nome, um trecho da letra ou dos acordes.";
+      }
     }
     ul.innerHTML = "";
     res.slice(0, 150).forEach(r => {
@@ -204,8 +243,8 @@
   let tBusca;
   el("rpBusca").addEventListener("input", () => { clearTimeout(tBusca); tBusca = setTimeout(desenharLista, 180); });
   el("rpArtista").onchange = () => {
-    const d = R.meta && R.meta.dados[el("rpArtista").value];
-    gravar("rpArtista", d ? d.pasta : "");
+    const v = el("rpArtista").value, d = R.meta && v !== "imp" ? R.meta.dados[v] : null;
+    gravar("rpArtista", v === "imp" ? "imp" : d ? d.pasta : "");
     el("rpBusca").value = ""; desenharLista();
   };
   el("rpImportar").onclick = () => (window.Nativo && Nativo.importarPacoteCifras ? Nativo.importarPacoteCifras() : importarPacote());
@@ -278,7 +317,8 @@
     R.tomOrig = /^[A-G][#b]?m?/.test(tt) ? tt.match(/^[A-G][#b]?m?/)[0] : (it.tom || "");
     el("rpCifra").innerHTML = main.innerHTML;
     el("rpCifra").querySelectorAll(".c").forEach(c => { c.onclick = () => mostrarAcorde(c.textContent.trim()); });
-    const obs = R.meta.notas && R.meta.notas[it.ik];
+    const obs = it.imp ? (it.url ? "Importada de " + it.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] : "Cifra importada") : (R.meta && R.meta.notas && R.meta.notas[it.ik]);
+    el("rpExcluir").classList.toggle("oculto", !it.imp);
     el("rpNota").textContent = obs || ""; el("rpNota").classList.toggle("oculto", !obs);
     aplicarTom(); ajustarLargura();
     window.scrollTo({ top: 0 });
@@ -627,9 +667,128 @@
   R.voltar = () => { if (!el("rpModalAcorde").classList.contains("oculto")) { el("rpModalAcorde").classList.add("oculto"); return true; }
     if (R.aberta) { fecharLeitor(); return true; } if (R.sub !== "repertorio") { trocarSub("repertorio"); return true; } return false; };
 
+  // ============================================================ importar cifra pelo link (ou texto colado)
+  const CHR = /^[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|º|°|\+|-|\d|\(|\)|#|b|\/[A-G][#b]?)*$/;
+  const SEC = /^\[[^\]]+\]$/;
+  function ehLinhaAcordes(linha) {
+    const t = linha.trim().split(/\s+/).filter(x => !/^[|/]+$/.test(x));
+    if (!t.length || !t[0]) return false;
+    const ac = t.filter(x => CHR.test(x)).length;
+    return ac > 0 && t.every(x => CHR.test(x) || SEC.test(x) || /^\(?x\d\)?$/i.test(x) || /^\(.*\)$/.test(x) && CHR.test(x.slice(1, -1)));
+  }
+  /* converte o texto de uma cifra (acordes sobre a letra) no formato do repertório */
+  function textoParaCifra(texto) {
+    const out = [], letras = [], acordes = [];
+    texto.replace(/\r/g, "").replace(/\t/g, "    ").split("\n").forEach(linha => {
+      const lt = linha.replace(/\s+$/, "");
+      if (!lt.trim()) { out.push('<div class="l"> </div>'); return; }
+      if (SEC.test(lt.trim())) { out.push(`<div class="sec">${esc(lt.trim().slice(1, -1))}</div>`); return; }
+      if (ehLinhaAcordes(lt)) {
+        const spans = []; let m; const re = /\S+/g;
+        while ((m = re.exec(lt))) {
+          const tok = m[0], cls = CHR.test(tok) ? "c" : SEC.test(tok) ? "t s" : "t";
+          spans.push(`<span class="${cls}"${cls === "c" ? ` data-o="${esc(tok)}"` : ""} style="left:${m.index}ch">${esc(tok)}</span>`);
+          if (cls === "c") acordes.push(tok);
+        }
+        out.push(`<div class="ac" style="width:${lt.length}ch">${spans.join("")}</div>`);
+        return;
+      }
+      out.push(`<div class="l">${esc(lt)}</div>`); letras.push(lt.trim());
+    });
+    return { html: out.join("\n"), ln: letras.join("\n"), cn: acordes.join(" ") };
+  }
+  /* lê a página do site de cifras: título, artista, tom e o texto da cifra */
+  function lerPaginaCifra(html, url) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const pres = [...doc.querySelectorAll("pre")].sort((a, b) => b.textContent.length - a.textContent.length);
+    let corpo = pres[0];
+    if (!corpo || corpo.textContent.trim().length < 40) corpo = doc.querySelector(".cifra_cnt, .cifra, #cifra, [class*=cifra]");
+    if (!corpo) return null;
+    corpo.querySelectorAll("script,style,.tablatura .tab-nav").forEach(x => x.remove());
+    const texto = corpo.innerText || corpo.textContent;
+    const og = (doc.querySelector('meta[property="og:title"]') || {}).content || doc.title || "";
+    const partes = og.split(/\s+[-–|]\s+/).map(s => s.trim()).filter(Boolean);
+    const h1 = doc.querySelector("h1.t1, h1"), h2 = doc.querySelector("h2.t3, h2 a, .artist-name, h2");
+    const titulo = ((h1 && h1.textContent.trim()) || partes[0] || "Sem título").replace(/\s+/g, " ").slice(0, 120);
+    let artista = ((h2 && h2.textContent.trim()) || partes[1] || "").replace(/\s+/g, " ").slice(0, 80);
+    if (/cifra|letra|acorde/i.test(artista)) artista = partes[1] && !/cifra/i.test(partes[1]) ? partes[1] : "";
+    const tomEl = doc.querySelector("#cifra_tom a, #cifra_tom, .tom a, [data-tom]");
+    let tom = tomEl ? (tomEl.getAttribute("data-tom") || tomEl.textContent) : "";
+    tom = (tom.match(/[A-G][#b]?m?/) || [""])[0];
+    return { titulo, artista, tom, texto, url };
+  }
+  function montarDocumento(d, conv) {
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(d.titulo)}</title></head><body>
+<h1>${esc(d.titulo)}</h1><div class="artista">${esc(d.artista)}</div>
+<div class="tom">Tom Original: <b>${esc(d.tom || "não informado")}</b></div>
+<main class="cifra">${conv.html}</main></body></html>`;
+  }
+  async function salvarImportada(d) {
+    const conv = textoParaCifra(d.texto);
+    if (!conv.cn) throw new Error("não encontrei acordes nesse texto");
+    const slug = ntx(d.titulo + " " + d.artista).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "cifra";
+    const k = "importadas/" + slug + ".html";
+    const reg = { k, titulo: d.titulo, artista: d.artista || "Importada", tom: d.tom || "", url: d.url || "", data: Date.now(), html: montarDocumento(d, conv), ln: conv.ln, cn: conv.cn };
+    await dbPut("importadas", k, reg);
+    R.importadas = R.importadas.filter(x => x.k !== k).concat([reg]);
+    incluirImportadas(); montarSelect(); desenharLista();
+    return k;
+  }
+  /* modal de importação */
+  let importando = null;
+  function abrirImportar() {
+    el("imUrl").value = ""; el("imTexto").value = ""; el("imTitulo").value = ""; el("imArtista").value = ""; el("imTom").value = "";
+    el("imMsg").className = "msg"; el("imMsg").textContent = ""; el("imCampos").classList.add("oculto");
+    el("rpModalImportar").classList.remove("oculto"); setTimeout(() => el("imUrl").focus(), 60);
+  }
+  function mostrarCampos(d) {
+    el("imTitulo").value = d.titulo || ""; el("imArtista").value = d.artista || ""; el("imTom").value = d.tom || "";
+    el("imTexto").value = d.texto || el("imTexto").value;
+    el("imCampos").classList.remove("oculto");
+  }
+  el("rpImportarLink").onclick = abrirImportar;
+  el("imCancelar").onclick = () => { importando = null; el("rpModalImportar").classList.add("oculto"); };
+  el("imLer").onclick = () => {
+    const url = el("imUrl").value.trim();
+    if (!/^https?:\/\//i.test(url)) { el("imMsg").className = "msg erro"; el("imMsg").textContent = "Cole o link completo da página da cifra (começa com https://)."; return; }
+    if (!(window.Nativo && Nativo.buscarPagina)) { el("imMsg").textContent = "Só funciona dentro do app no celular. Cole o texto da cifra abaixo."; mostrarCampos({}); return; }
+    importando = Nativo.buscarPagina(url);
+    el("imMsg").className = "msg"; el("imMsg").innerHTML = '<span class="carregando"></span>Lendo a página…';
+  };
+  R.aoPagina = d => {
+    if (d.tarefa !== importando) return;
+    importando = null;
+    if (!d.ok) { el("imMsg").className = "msg erro"; el("imMsg").textContent = (d.mensagem || "Não consegui abrir a página.") + " Você pode colar o texto da cifra abaixo."; mostrarCampos({}); return; }
+    const info = lerPaginaCifra(d.html, d.url);
+    if (!info || !textoParaCifra(info.texto).cn) {
+      el("imMsg").className = "msg erro"; el("imMsg").textContent = "Não encontrei a cifra nessa página. Copie o texto da cifra no site e cole abaixo.";
+      mostrarCampos(info ? Object.assign(info, { texto: "" }) : {}); return;
+    }
+    el("imMsg").className = "msg"; el("imMsg").textContent = "Cifra encontrada. Confira o nome e toque em Salvar.";
+    mostrarCampos(info);
+  };
+  el("imColar").onclick = () => { mostrarCampos({}); el("imTexto").focus(); };
+  el("imSalvar").onclick = async () => {
+    const d = { titulo: el("imTitulo").value.trim(), artista: el("imArtista").value.trim(), tom: el("imTom").value.trim(), texto: el("imTexto").value, url: el("imUrl").value.trim() };
+    if (!d.titulo) { el("imMsg").className = "msg erro"; el("imMsg").textContent = "Dê um nome para a cifra."; return; }
+    try {
+      const k = await salvarImportada(d);
+      el("rpModalImportar").classList.add("oculto");
+      avisar(`"${d.titulo}" salva em Minhas cifras importadas`);
+      abrirMusica(k, 0, null);
+    } catch (e) { el("imMsg").className = "msg erro"; el("imMsg").textContent = "Não salvei: " + e.message + "."; }
+  };
+  el("rpExcluir").onclick = async () => {
+    const it = R.porChave[R.aberta]; if (!it || !it.imp) return;
+    if (!confirm(`Excluir a cifra importada "${it.titulo}"?`)) return;
+    await dbDel("importadas", it.k).catch(() => { });
+    R.importadas = R.importadas.filter(x => x.k !== it.k);
+    incluirImportadas(); montarSelect(); fecharLeitor(); avisar("Cifra excluída");
+  };
+
   // ============================================================ ponte com o tocador (usada pelo cifras.js)
   R.api = {
-    temPacote: () => !!R.meta,
+    temPacote: () => R.todas.length > 0,
     total: () => R.todas.length,
     carregarPacote: importarPacote,
     info: k => { const it = R.porChave[k]; return it ? { k: it.k, titulo: it.titulo, artista: it.artista } : null; },
@@ -653,7 +812,7 @@
     },
     aberta() {
       const it = R.aberta && R.porChave[R.aberta]; if (!it) return null;
-      const m = R.meta, vs = ((m.videos && m.videos[it.ik]) || []).map(o => o.id).filter(Boolean);
+      const m = R.meta || {}, vs = ((m.videos && m.videos[it.ik]) || []).map(o => o.id).filter(Boolean);
       const fx = /(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/.exec((m.youtube && m.youtube[it.ik]) || "");
       if (fx) vs.unshift(fx[1]);
       return { k: it.k, titulo: it.titulo, artista: it.artista, tom: R.tomOrig, videos: vs, desloc: R.desloc };
