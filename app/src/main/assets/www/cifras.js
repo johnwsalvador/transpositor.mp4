@@ -1,27 +1,8 @@
 "use strict";
 /* Altar FX — aba Cifras: o app de cifras (afinador, transpor, listas) embutido + tocar junto com a música. */
 
-const CF = () => { try { return $("#cifrasApp").contentWindow.AltarCifras || null; } catch (e) { return null; } };
-const urlPacote = "/cifras-dados/cifras.pacote";
-let cifrasIniciado = false, rolagemAuto = false, ultimaRolagem = -1, barraEscondida = false;
-
-function carregarCifras(recarregar) {
-  if (cifrasIniciado && !recarregar) return;
-  cifrasIniciado = true;
-  $("#cifrasApp").src = "cifras/index.html?pacote=" + encodeURIComponent(urlPacote) + (recarregar ? "&t=" + Date.now() : "");
-}
-
-function atualizarStatusCifras() {
-  const C = CF();
-  if (!C) { $("#cifraStatus").textContent = "Carregando cifras…"; return; }
-  if (C.temPacote()) {
-    $("#cifraStatus").textContent = `${C.total().toLocaleString("pt-BR")} cifras neste aparelho`;
-    $("#btnPacote").textContent = "📥 Atualizar pacote";
-  } else {
-    $("#cifraStatus").textContent = "Importe o pacote de cifras (cifras.pacote) gerado no PC.";
-    $("#btnPacote").textContent = "📥 Importar pacote de cifras";
-  }
-}
+const CF = () => (window.REP && REP.api) || null;
+let rolagemAuto = false, ultimaRolagem = -1, barraEscondida = false;
 
 // ---------------------------------------------------------------- música ↔ cifra
 function salvarMusica(id, campos) {
@@ -50,7 +31,7 @@ const musicaTocando = () => biblioteca.find(m => m.id === estado.id) || null;
 function tocarComCifra(m, tocar) {
   irPara("cifras");
   const C = CF();
-  if (!C || !C.temPacote()) { aviso("Importe o pacote de cifras primeiro."); return; }
+  if (!C || !C.temPacote()) { aviso("Importe o pacote de cifras na aba Cifras."); return; }
   const c = cifraDaMusica(m);
   if (tocar && estado.id !== m.id) N.tocar(m.id, 300, !!estado.tocando);
   if (!c) { aviso("Não achei a cifra desta música. Abra a cifra certa e toque em 🔗 Vincular."); return; }
@@ -139,41 +120,24 @@ function mostrarBarra() {
   $("#barraCifra").classList.toggle("oculto", !naCifra || barraEscondida);
   $("#bcAbrir").classList.toggle("oculto", !naCifra || !barraEscondida);
   document.body.classList.toggle("com-barra", naCifra && !barraEscondida);
-  ajustarAltura();
 }
-/* a cifra ocupa todo o espaço entre as abas e a barra do tocador */
-function ajustarAltura() {
-  const f = $("#cifrasApp");
-  if (!f.offsetParent) return;
-  const barra = $("#barraCifra").classList.contains("oculto") ? 0 : $("#barraCifra").offsetHeight;
-  const topo = f.getBoundingClientRect().top + window.scrollY;
-  f.style.height = Math.max(260, window.innerHeight - topo - barra - 10) + "px";
-}
-window.addEventListener("resize", ajustarAltura);
 
-// ---------------------------------------------------------------- pacote de cifras
-$("#btnPacote").onclick = () => N.importarPacoteCifras();
+// ---------------------------------------------------------------- pacote de cifras (arquivo copiado pelo Android)
 window.aoPacoteCifras = d => {
   if (!d.ok) { aviso(d.mensagem || "Não foi possível importar o pacote."); return; }
-  aviso("Pacote copiado. Digite a senha das cifras para abrir.");
-  const f = $("#cifrasApp");
-  f.addEventListener("load", function uma() {
-    f.removeEventListener("load", uma);
-    setTimeout(() => { const C = CF(); if (C) C.carregarPacote(); }, 600);
-  });
-  carregarCifras(true);
+  const C = CF(); if (C) C.carregarPacote();
 };
 
+let abaAnterior = "";
 window.aoEntrarAba = aba => {
-  if (aba === "cifras") { carregarCifras(false); atualizarStatusCifras(); }
+  if (abaAnterior === "cifras" && aba !== "cifras" && window.REP) REP.aoSairDaAba();
+  abaAnterior = aba;
   mostrarBarra();
-  setTimeout(ajustarAltura, 50);
 };
 
 // ---------------------------------------------------------------- atualização contínua
 setInterval(() => {
   if ($("#abaCifras").classList.contains("oculto")) return;
-  atualizarStatusCifras();
   const m = musicaTocando(), C = CF(), a = C && C.aberta();
   $("#bcPlay").textContent = estado.tocando ? "❚❚" : "▶";
   $("#bcPlay").classList.toggle("ativo", !!estado.tocando);
@@ -191,6 +155,3 @@ setInterval(() => {
     C.rolar(frac);
   }
 }, 300);
-
-// carrega as cifras em segundo plano para achar as cifras das músicas no Ensaio
-setTimeout(() => carregarCifras(false), 1500);

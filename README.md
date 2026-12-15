@@ -9,7 +9,10 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 - **Tom em tempo real**: −12 a +12 semitons sem mudar a velocidade; o tom fica salvo em cada música e mostra a tonalidade nova (G → A).
 - **Trecho**: define início e fim que a música vai tocar.
 - **Modo Culto**: repertório por momento, entrada e saída suaves, *Parar suave*, *Próxima* com transição (crossfade), **loop A-B** contínuo para oração e apelo, volume geral; a tela fica acesa enquanto toca.
-- **Cifras** (nova aba): o app de repertório de cifras completo dentro do Altar FX — busca por nome ou trecho da letra, lista do dia, Modo Culto das cifras, **afinador**, **transpor**, desenhos dos acordes e vídeos. Funciona sem internet depois de importar o pacote.
+- **Cifras** (nova aba, no mesmo visual futurista), dividida em três partes:
+  - **Repertório**: busca por nome, artista, trecho da letra ou dos acordes; filtro por artista; leitor com **transpor**, zoom (A− A+), tom original → tom atual e **desenho dos acordes** (violão, viola em Cebolão Mi/Ré e Rio Abaixo, teclado).
+  - **Listas**: monta a lista do culto, **salva repertórios** com nome, abre, renomeia, duplica, copia como texto (para WhatsApp) e exclui; cada música guarda o tom em que foi transposta; **Abrir em sequência** navega ◀ ▶ pela lista. As listas do app de repertório antigo são trazidas automaticamente.
+  - **Afinador**: violão e viola (Cebolão em Mi, Cebolão em Ré, Rio Abaixo), com ponteiro e Lá de referência ajustável.
 - **Tocar junto com a cifra**: a barra do tocador fica embaixo da cifra; mudar o tom (− +) muda o áudio **e** os acordes juntos; **Rolar** acompanha a música; **Vincular** liga a cifra aberta à música que está tocando; **Tocar esta** toca a música da cifra aberta (e, se ela ainda não estiver na biblioteca, baixa o vídeo indicado na própria cifra).
 - **Enviar** (WhatsApp, Drive…) ou **salvar em Downloads/Altar FX**.
 - Interface futurista (neon, painéis de vidro), fontes embutidas.
@@ -65,8 +68,9 @@ app/src/main/java/br/com/transpositor/
   Atualizador.kt    verifica, baixa e instala versões novas a partir das Releases do GitHub
 app/src/main/assets/www/
   index.html, app.js, estilo.css, fontes/   interface
-  cifras.js         aba Cifras e a ligação música ↔ cifra
-  cifras/index.html app de repertório de cifras (afinador, transpor, listas) com a ponte AltarCifras
+  repertorio.js     aba Cifras: pacote protegido, busca, leitor, listas salvas, acordes e afinador
+  acordes.js        motor de acordes (posições no violão e na viola)
+  cifras.js         barra do tocador na aba Cifras e a ligação música ↔ cifra
   simulador.js      simula o lado nativo para testar a interface no navegador
 ```
 
@@ -79,6 +83,7 @@ app/src/main/assets/www/
 ## Versões guardadas
 
 - **1.0.5 sem cifras**: ramo `versao-1.0.5-sem-cifras` e versão *v1.0.5* nas Releases (APKs prontos).
+- **1.0.6** (cifras no visual antigo, embutidas): versão *v1.0.6* nas Releases.
 
 ## Limitações
 

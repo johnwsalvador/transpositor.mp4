@@ -159,11 +159,80 @@
   </div>
   <!-- ================= CIFRAS ================= -->
   <div id="abaCifras" class="oculto">
-    <div class="cifra-topo">
-      <span class="sub" id="cifraStatus">Carregando cifras…</span>
-      <button class="sec" id="btnPacote">📥 Importar pacote de cifras</button>
+    <nav class="sub-abas">
+      <button class="rp-sub ativa" data-sub="repertorio">🎼 Repertório</button>
+      <button class="rp-sub" data-sub="listas" id="rpSubListas">📋 Listas (0)</button>
+      <button class="rp-sub" data-sub="afinador">🎸 Afinador</button>
+    </nav>
+
+    <!-- Repertório: busca + leitor -->
+    <div id="rpSecRepertorio">
+      <section class="card" id="rpPainel">
+        <h2>Repertório de cifras</h2>
+        <div class="linha rp-status"><span class="sub" id="rpStatus">Carregando…</span><button class="sec" id="rpImportar">📥 Importar pacote</button></div>
+        <input type="search" id="rpBusca" placeholder="Nome, artista, trecho da letra ou acordes" autocomplete="off">
+        <select id="rpArtista" style="margin-top:8px"></select>
+        <div class="sub" id="rpContagem" style="margin:10px 0 6px"></div>
+        <div class="lista" id="rpMusicas"></div>
+      </section>
+
+      <section class="card oculto" id="rpLeitor">
+        <div class="rp-topo">
+          <button class="voltar" id="rpFechar">‹ Repertório</button>
+          <div class="rp-nav oculto" id="rpNav"><button class="sec" id="rpAnt">◀</button><span id="rpPosLista"></span><button class="sec" id="rpProx">▶</button></div>
+        </div>
+        <h2 class="rp-titulo" id="rpTitulo"></h2>
+        <div class="sub" id="rpArtistaTxt"></div>
+        <div class="rp-ferr">
+          <div class="rp-tom"><span>TOM</span><b id="rpTomTxt">—</b></div>
+          <div class="rp-transp"><button class="sec" id="rpDesce">−</button><em id="rpDesloc">0</em><button class="sec" id="rpSobe">+</button><button class="sec" id="rpZera" title="Tom original">↺</button></div>
+          <div class="rp-zoom"><button class="sec" id="rpZm">A−</button><button class="sec" id="rpZp">A+</button></div>
+        </div>
+        <div class="rp-acoes">
+          <button class="sec" id="rpAcordes">🎸 Acordes</button>
+          <button class="sec" id="rpAddLista">＋ Lista</button>
+          <button class="sec" id="rpTocar">▶ Música</button>
+        </div>
+        <div class="rp-nota oculto" id="rpNota"></div>
+        <div class="cifra-neon" id="rpCifra"></div>
+      </section>
     </div>
-    <iframe id="cifrasApp" title="Cifras" allow="microphone; autoplay; fullscreen; screen-wake-lock"></iframe>
+
+    <!-- Listas / repertórios salvos -->
+    <div id="rpSecListas" class="oculto">
+      <section class="card" id="rpSecAtual">
+        <h2>Lista do culto</h2>
+        <input type="text" id="rpNomeLista" placeholder="Culto de domingo">
+        <div class="sub" id="rpEstadoLista" style="margin:8px 0"></div>
+        <div class="lista" id="rpItensLista"></div>
+        <div class="acoes-musica" style="margin-top:12px">
+          <button id="rpSalvar">💾 Salvar</button>
+          <button class="sec" id="rpApresentar">▶ Abrir em sequência</button>
+          <button class="sec" id="rpCopiar">📋 Copiar texto</button>
+          <button class="sec" id="rpNova">＋ Nova lista</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Repertórios salvos (<span id="rpQtdSalvas">0</span>)</h2>
+        <div id="rpSalvas"></div>
+      </section>
+    </div>
+
+    <!-- Afinador -->
+    <div id="rpSecAfinador" class="oculto">
+      <section class="card afinador">
+        <h2>Afinador</h2>
+        <select id="afInstr"><option value="violao">Violão (padrão)</option></select>
+        <div class="af-mostrador">
+          <div class="af-escala"><span>−50</span><span>0</span><span>+50</span></div>
+          <div class="af-agulha" id="afAgulha"></div>
+          <div class="af-nota" id="afNota">—</div>
+        </div>
+        <div class="sub af-info" id="afInfo">Toque uma corda perto do celular</div>
+        <div class="af-cordas" id="afCordas"></div>
+        <div class="linha af-a4"><span class="sub">Lá de referência</span><button class="sec" id="afMenos">−</button><b><span id="afA4">440</span> Hz</b><button class="sec" id="afMais">+</button></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -185,10 +254,33 @@
   </div>
 </div>
 <button class="bc-abrir oculto" id="bcAbrir">▴ Tocador</button>
+<div class="modal oculto" id="rpModalSenha">
+  <div class="card modal-caixa">
+    <h2>Senha das cifras</h2>
+    <div class="sub" style="margin-bottom:10px">Digite a senha criada no PC ao gerar o pacote.</div>
+    <input type="password" id="rpSenha" autocomplete="off">
+    <div class="msg erro" id="rpSenhaErro"></div>
+    <div class="acoes-musica"><button class="sec" id="rpSenhaCancelar">Cancelar</button><button id="rpSenhaOk">Abrir</button></div>
+  </div>
+</div>
+<div class="modal oculto" id="rpModalAcorde">
+  <div class="card modal-caixa">
+    <h2 id="rpAcNome">Acorde</h2>
+    <div class="chips rp-instrs" id="rpInstrs"><button class="sec" data-i="violao">Violão</button><button class="sec" data-i="viola">Viola</button><button class="sec" data-i="teclado">Teclado</button></div>
+    <select id="rpAfinViola" class="oculto" style="margin-top:8px"></select>
+    <div class="sub" id="rpAcNotas" style="margin:8px 0"></div>
+    <div class="rp-desenho" id="rpAcDesenho"></div>
+    <div class="linha oculto" id="rpAcNav"><button class="sec" id="rpAcAnt">◀</button><span class="sub" id="rpAcPos" style="text-align:center"></span><button class="sec" id="rpAcProx">▶</button></div>
+    <div class="rp-grade" id="rpGrade"></div>
+    <button class="sec" id="rpAcFechar" style="width:100%;margin-top:12px">Fechar</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="simulador.js"></script>
 <script src="app.js"></script>
+<script src="acordes.js"></script>
+<script src="repertorio.js"></script>
 <script src="cifras.js"></script>
 </body>
 </html>

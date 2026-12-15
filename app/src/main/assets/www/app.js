@@ -52,6 +52,7 @@ document.querySelectorAll(".aba").forEach(b => b.onclick = () => irPara(b.datase
 
 // botão voltar do Android
 window.voltar = () => {
+  if (abaAtual === "cifras" && window.REP && REP.voltar()) return true;
   if (abaAtual === "ensaio" && atual) { fecharEditor(); return true; }
   if (abaAtual !== "buscar") { irPara("buscar"); return true; }
   return false;
