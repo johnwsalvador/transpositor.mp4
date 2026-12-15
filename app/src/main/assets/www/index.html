@@ -9,6 +9,7 @@
 <body>
 <main>
   <header class="topo"><img src="icone.svg" alt=""><div><h1>Transpositor</h1><small id="versao">Tom · Trecho · Culto</small></div><span class="online" id="statusMotor">INICIANDO</span></header>
+  <button class="faixa-atualizacao oculto" id="faixaAtualizacao">⟳ Nova versão disponível — toque para atualizar</button>
 
   <nav class="abas">
     <button class="aba ativa" data-aba="buscar">⌕ Buscar</button>
@@ -37,6 +38,17 @@
       <h2>Outras formas de importar</h2>
       <div class="sub" style="margin-bottom:10px">No app do YouTube, toque em <b>Compartilhar</b> e escolha <b>Transpositor</b>. Ou traga um arquivo do celular, como um playback que você já tem.</div>
       <button class="sec" id="btnArquivo" style="width:100%">📁 Importar arquivo do celular</button>
+    </section>
+    <section class="card" id="cardApp">
+      <h2>Aplicativo</h2>
+      <div class="sub" id="infoVersao">Versão instalada: —</div>
+      <div class="sub" id="infoAtualizacao" style="margin-top:4px"></div>
+      <div class="barra" id="barraAtualizacao"><i></i></div>
+      <div class="acoes-musica" style="margin-top:12px">
+        <button class="sec" id="btnVerificar">⟳ Verificar atualização</button>
+        <button class="sec" id="btnMotor">⚙ Atualizar motor do YouTube</button>
+      </div>
+      <button id="btnInstalar" class="oculto" style="width:100%;margin-top:10px">Baixar e instalar</button>
     </section>
   </div>
 

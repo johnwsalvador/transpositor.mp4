@@ -82,6 +82,13 @@ window.aoNativo = (evento, d) => {
     aviso(d.mensagem);
   } else if (evento === "link") {
     receberLink(d.url);
+  } else if (evento === "atualizacao") {
+    mostrarAtualizacao(d);
+  } else if (evento === "atualizacao-progresso") {
+    $("#barraAtualizacao").style.display = "block";
+    $("#barraAtualizacao").firstElementChild.style.width = Math.max(2, d.progresso) + "%";
+    $("#infoAtualizacao").textContent = `Baixando atualização… ${d.progresso}%`;
+    if (d.progresso >= 100) { $("#infoAtualizacao").textContent = "Abrindo o instalador… toque em Atualizar."; $("#btnInstalar").disabled = false; }
   }
   if (t && (evento === "baixado" || evento === "erro" || evento === "resultados")) delete tarefas[d.tarefa];
 };
@@ -387,9 +394,43 @@ function quadro(t) {
 }
 requestAnimationFrame(quadro);
 
+// ---------------------------------------------------------------- atualização do app
+function mostrarAtualizacao(d) {
+  $("#btnVerificar").disabled = false;
+  if (d.erro) { $("#infoAtualizacao").textContent = d.erro; $("#btnInstalar").disabled = false; $("#barraAtualizacao").style.display = "none"; return; }
+  if (d.permissao) { $("#infoAtualizacao").textContent = "Ative \"Permitir desta fonte\" para o Transpositor e volte ao app: a instalação continua sozinha."; return; }
+  if (d.disponivel) {
+    $("#faixaAtualizacao").classList.remove("oculto");
+    $("#infoAtualizacao").innerHTML = `<b style="color:var(--ciano)">Nova versão ${d.nova}</b> disponível (${d.tamanhoMb} MB).`;
+    $("#btnInstalar").classList.remove("oculto");
+    $("#btnInstalar").textContent = `Baixar e instalar a ${d.nova}`;
+  } else {
+    $("#faixaAtualizacao").classList.add("oculto");
+    $("#btnInstalar").classList.add("oculto");
+    $("#infoAtualizacao").textContent = `Você já está na versão mais nova (${d.atual}).`;
+  }
+}
+$("#btnVerificar").onclick = () => {
+  $("#btnVerificar").disabled = true;
+  $("#infoAtualizacao").innerHTML = '<span class="carregando"></span>Verificando…';
+  N.verificarAtualizacao(false);
+};
+$("#btnInstalar").onclick = () => {
+  $("#btnInstalar").disabled = true;
+  $("#infoAtualizacao").textContent = "Baixando atualização…";
+  N.instalarAtualizacao();
+};
+$("#btnMotor").onclick = () => { N.atualizarMotorYoutube(); aviso("Atualizando o motor do YouTube…"); };
+$("#faixaAtualizacao").onclick = () => {
+  irPara("buscar");
+  $("#cardApp").scrollIntoView({ behavior: "smooth" });
+  if (!$("#btnInstalar").disabled) $("#btnInstalar").click();
+};
+
 // ---------------------------------------------------------------- início
 (function iniciar() {
-  try { $("#versao").textContent = "versão " + N.versao(); } catch (e) {}
+  try { const v = N.versao(); $("#versao").textContent = "versão " + v; $("#infoVersao").textContent = "Versão instalada: " + v; } catch (e) {}
+  setTimeout(() => N.verificarAtualizacao(true), 2500); // confere sozinho ao abrir
   if (N.pronto()) $("#statusMotor").textContent = "PRONTO";
   carregarBiblioteca();
   if (biblioteca.length) irPara("ensaio");

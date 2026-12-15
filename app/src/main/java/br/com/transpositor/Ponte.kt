@@ -22,6 +22,13 @@ class Ponte(private val app: MainActivity) {
     @JavascriptInterface
     fun versao(): String = app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: ""
 
+    // ------------------------------------------------------------ atualização do app
+    @JavascriptInterface
+    fun verificarAtualizacao(silencioso: Boolean) = app.atualizador.verificar(silencioso)
+
+    @JavascriptInterface
+    fun instalarAtualizacao() = app.atualizador.baixarEInstalar()
+
     @JavascriptInterface
     fun linkCompartilhado(): String = app.consumirLinkCompartilhado() ?: ""
 

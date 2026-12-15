@@ -255,3 +255,4 @@ main { padding:12px 12px 110px; }
 .item .tag { font:700 9px "Orbitron", sans-serif; letter-spacing:1px; padding:2px 6px; border-radius:6px; border:1px solid rgba(255,43,214,.5); color:#ffc4f2; margin-left:6px; vertical-align:2px; }
 .linha > * { min-width:0; }
 .palco .linha button { font-size:10px; letter-spacing:1px; padding:11px 6px; white-space:nowrap; }
+.faixa-atualizacao { width:100%; margin:0 0 12px; font-size:11px; letter-spacing:1px; padding:12px; animation:respira 2.2s ease-in-out infinite; }

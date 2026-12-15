@@ -26,6 +26,8 @@ if (!window.Nativo) (function () {
     procurar: termo => { const t = "s" + Date.now(); enviar("resultados", { tarefa: t, itens: [1, 2, 3].map(i => ({ id: "v" + i, titulo: `${termo} – resultado ${i}`, canal: "Canal " + i, duracao: 200 + i * 31, capa: "icone.svg", url: "https://youtu.be/v" + i })) }); return t; },
     baixar: () => { const t = "d" + Date.now(); enviar("progresso", { tarefa: t, progresso: 45 }); return t; },
     cancelar: () => {}, atualizarMotorYoutube: () => {},
+    verificarAtualizacao: () => enviar("atualizacao", { disponivel: true, nova: "1.0.3", atual: "1.0.2", tamanhoMb: 56 }),
+    instalarAtualizacao: () => { [20, 60, 100].forEach((p, i) => setTimeout(() => window.aoNativo("atualizacao-progresso", { progresso: p }), 300 * (i + 1))); },
     tocar: (id) => { const m = bib.find(x => x.id === id); Object.assign(est, { id, pos: (m.inicio || 0) * 1000, inicio: (m.inicio || 0) * 1000, fim: (m.fim || m.duracao) * 1000, tocando: true, loop: false, loopA: -1, loopB: -1 }); return true; },
     alternar: () => { if (est.id) est.tocando = !est.tocando; },
     parar: () => { est.tocando = false; },

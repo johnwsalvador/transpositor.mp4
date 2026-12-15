@@ -17,7 +17,15 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 1. No celular, abra **github.com/johnwsalvador/transpositor.mp4/releases/latest**.
 2. Baixe o APK **celulares-modernos-arm64** (se não instalar, use o **celulares-antigos-armv7**).
 3. Abra o arquivo baixado e permita *instalar apps desta fonte* quando o Android pedir.
-4. Para atualizar, baixe e instale a versão nova por cima: as músicas continuam.
+4. Depois de instalado, as atualizações são feitas pelo próprio app (veja abaixo).
+
+## Atualizar o app
+
+- Ao abrir, o app confere sozinho se há versão nova e mostra a faixa **Nova versão disponível** no topo.
+- Ou, na aba **Buscar**, cartão **Aplicativo**: **Verificar atualização** → **Baixar e instalar**.
+- O app baixa o APK certo para o processador do celular (arm64 ou armv7) direto das *Releases* do GitHub e abre o instalador do Android. Na primeira vez, o Android pede para **permitir instalar apps desta fonte** para o Transpositor; depois de permitir, volte ao app e a instalação continua.
+- As músicas e configurações são mantidas.
+- No mesmo cartão, **Atualizar motor do YouTube** baixa a versão mais nova do yt-dlp (útil quando a busca ou o download param de funcionar).
 
 O app não está na Play Store porque baixa vídeos do YouTube.
 
@@ -33,6 +41,7 @@ app/src/main/java/br/com/transpositor/
   Ponte.kt          funções chamadas pela interface (busca, download, tocador)
   Motor.kt          dois tocadores ExoPlayer: tom em tempo real, fades, crossfade, loop A-B
   Biblioteca.kt     músicas salvas no celular (uma pasta por música + info.json)
+  Atualizador.kt    verifica, baixa e instala versões novas a partir das Releases do GitHub
 app/src/main/assets/www/
   index.html, app.js, estilo.css, fontes/   interface
   simulador.js      simula o lado nativo para testar a interface no navegador
@@ -47,7 +56,8 @@ app/src/main/assets/www/
 ## Limitações
 
 - Separar voz e instrumental não roda no celular (exige processamento pesado). Use a versão *playback* do próprio YouTube ou importe o arquivo separado no PC.
-- A chave de assinatura (`app/transpositor.jks`) está no repositório para o APK poder ser atualizado por cima; com o repositório público, qualquer pessoa poderia assinar um app com ela. Para mais segurança, deixe o repositório privado.
+- O botão de atualização consulta as *Releases* sem senha, então o repositório precisa continuar **público**. Se ficar privado, o botão deixa de encontrar versões novas.
+- A chave de assinatura (`app/transpositor.jks`) está no repositório para o APK poder ser atualizado por cima; como o repositório é público, outra pessoa poderia assinar um app com ela. O risco é baixo para uso pessoal, desde que você só instale APKs baixados pelo próprio app ou desta página.
 
 ## Uso responsável
 

@@ -30,6 +30,8 @@ class MainActivity : Activity() {
         private set
     lateinit var motor: Motor
         private set
+    lateinit var atualizador: Atualizador
+        private set
     private lateinit var web: WebView
 
     @Volatile
@@ -45,6 +47,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         biblioteca = Biblioteca(this)
+        atualizador = Atualizador(this)
         motor = Motor(this) { tocando ->
             runOnUiThread {
                 if (tocando) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -229,6 +232,11 @@ class MainActivity : Activity() {
     }
 
     // ------------------------------------------------------------ ciclo de vida
+    override fun onResume() {
+        super.onResume()
+        atualizador.aoVoltar()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         // A interface trata o "voltar" (fecha a música aberta); se não houver o que fechar, sai do app
