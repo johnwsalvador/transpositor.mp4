@@ -1,0 +1,39 @@
+// Simulador do lado nativo, usado só para testar a interface num navegador de computador.
+// Dentro do app Android, window.Nativo já existe e este arquivo não faz nada.
+if (!window.Nativo) (function () {
+  const bib = [
+    { id: "a1", titulo: "Ao Pé da Cruz (exemplo)", canal: "Ministério Exemplo", duracao: 245, momentos: ["Apelo", "Oração"], semitons: -2, tomOriginal: "G", capa: "", video: true, tamanhoMb: 18.4, inicio: 0, fim: 0 },
+    { id: "a2", titulo: "Celebração de Abertura (exemplo)", canal: "Banda Exemplo", duracao: 212, momentos: ["Abertura"], semitons: 0, tomOriginal: "", capa: "", video: false, tamanhoMb: 3.2, inicio: 0, fim: 0 },
+  ];
+  const est = { id: "", pos: 0, inicio: 0, fim: 0, tocando: false, loopA: -1, loopB: -1, loop: false, volume: 1 };
+  let ultimo = Date.now();
+  setInterval(() => {
+    const agora = Date.now();
+    if (est.tocando) {
+      est.pos += agora - ultimo;
+      if (est.loop && est.pos >= est.loopB) est.pos = est.loopA;
+      if (est.pos >= est.fim) { est.pos = est.fim; est.tocando = false; }
+    }
+    ultimo = agora;
+  }, 50);
+  const enviar = (e, d) => setTimeout(() => window.aoNativo(e, d), 400);
+  window.Nativo = {
+    pronto: () => true, versao: () => "simulador", linkCompartilhado: () => "",
+    biblioteca: () => JSON.stringify(bib),
+    atualizarInfo: (id, j) => { const m = bib.find(x => x.id === id); Object.assign(m, JSON.parse(j)); return JSON.stringify(m); },
+    apagar: id => bib.splice(bib.findIndex(x => x.id === id), 1),
+    compartilhar: () => {}, salvarEmDownloads: () => "Salvo em Downloads/Transpositor", importarArquivo: () => {},
+    procurar: termo => { const t = "s" + Date.now(); enviar("resultados", { tarefa: t, itens: [1, 2, 3].map(i => ({ id: "v" + i, titulo: `${termo} – resultado ${i}`, canal: "Canal " + i, duracao: 200 + i * 31, capa: "icone.svg", url: "https://youtu.be/v" + i })) }); return t; },
+    baixar: () => { const t = "d" + Date.now(); enviar("progresso", { tarefa: t, progresso: 45 }); return t; },
+    cancelar: () => {}, atualizarMotorYoutube: () => {},
+    tocar: (id) => { const m = bib.find(x => x.id === id); Object.assign(est, { id, pos: (m.inicio || 0) * 1000, inicio: (m.inicio || 0) * 1000, fim: (m.fim || m.duracao) * 1000, tocando: true, loop: false, loopA: -1, loopB: -1 }); return true; },
+    alternar: () => { if (est.id) est.tocando = !est.tocando; },
+    parar: () => { est.tocando = false; },
+    posicao: s => { est.pos = s * 1000; },
+    volume: v => { est.volume = v; }, tom: () => {},
+    marcarA: () => { est.loopA = est.pos; return est.pos / 1000; },
+    marcarB: () => { if (est.loopA < 0 || est.pos - est.loopA < 2000) return -1; est.loopB = est.pos; return est.pos / 1000; },
+    loop: on => { if (on && (est.loopA < 0 || est.loopB < 0)) return false; est.loop = on; return true; },
+    estado: () => JSON.stringify(est),
+  };
+})();

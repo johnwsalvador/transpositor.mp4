@@ -1,0 +1,51 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Compilar APK
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: Renomear APKs
+        run: |
+          mkdir -p saida
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "saida/Transpositor-1.0.${{ github.run_number }}-celulares-modernos-arm64.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "saida/Transpositor-1.0.${{ github.run_number }}-celulares-antigos-armv7.apk"
+          ls -la saida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Transpositor-APK
+          path: saida/*.apk
+
+      - name: Publicar versão
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Transpositor 1.0.${{ github.run_number }}
+          make_latest: "true"
+          body: |
+            Baixe o APK pelo celular e instale.
+            - **celulares-modernos-arm64**: quase todos os celulares a partir de 2017.
+            - **celulares-antigos-armv7**: só se o primeiro não instalar.
+          files: saida/*.apk

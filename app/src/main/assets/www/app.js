@@ -1,0 +1,398 @@
+"use strict";
+const $ = s => document.querySelector(s);
+const N = window.Nativo;
+const NOTAS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const NOMES = {"C":"Dó","C#":"Dó#","D":"Ré","D#":"Ré#","E":"Mi","F":"Fá","F#":"Fá#","G":"Sol","G#":"Sol#","A":"Lá","A#":"Lá#","B":"Si"};
+const MOMENTOS = ["Abertura","Louvor","Adoração","Oração","Palavra","Apelo","Ofertas","Ceia","Encerramento"];
+
+let biblioteca = [], atual = null, filtroMomento = "Todos", estado = {};
+const tarefas = {}; // tarefa -> { tipo, botao }
+
+// ---------------------------------------------------------------- utilidades
+function txt(s) {
+  s = Math.max(0, s || 0);
+  const m = Math.floor(s / 60), r = Math.floor(s - m * 60);
+  return `${m}:${String(r).padStart(2, "0")}`;
+}
+function txtFino(s) {
+  const m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r.toFixed(1).padStart(4, "0")}`;
+}
+function paraSeg(t) {
+  t = (t || "").trim().replace(",", ".");
+  if (!t) return null;
+  const p = t.split(":").map(Number);
+  if (p.some(isNaN)) return NaN;
+  return p.reduce((a, v) => a * 60 + v, 0);
+}
+let tempoToast;
+function aviso(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("ver");
+  clearTimeout(tempoToast); tempoToast = setTimeout(() => t.classList.remove("ver"), 3200);
+}
+const fadeMs = () => +document.querySelector("input[name=fade]:checked").value * 1000;
+const ehLink = t => /(youtube\.com|youtu\.be)\//i.test(t);
+
+// ---------------------------------------------------------------- abas
+let abaAtual = "buscar";
+function irPara(aba) {
+  abaAtual = aba;
+  document.querySelectorAll(".aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === aba));
+  $("#abaBuscar").classList.toggle("oculto", aba !== "buscar");
+  $("#abaEnsaio").classList.toggle("oculto", aba !== "ensaio");
+  $("#abaCulto").classList.toggle("oculto", aba !== "culto");
+  if (aba === "culto") desenharListaCulto();
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll(".aba").forEach(b => b.onclick = () => irPara(b.dataset.aba));
+
+// botão voltar do Android
+window.voltar = () => {
+  if (abaAtual === "ensaio" && atual) { fecharEditor(); return true; }
+  if (abaAtual !== "buscar") { irPara("buscar"); return true; }
+  return false;
+};
+
+// ---------------------------------------------------------------- eventos do lado nativo
+window.aoNativo = (evento, d) => {
+  const t = tarefas[d && d.tarefa];
+  if (evento === "motor") {
+    $("#statusMotor").textContent = d.pronto ? "PRONTO" : "ERRO";
+    if (!d.pronto) aviso("Falha ao iniciar o motor do YouTube: " + (d.mensagem || ""));
+  } else if (evento === "resultados") {
+    mostrarResultados(d.itens);
+  } else if (evento === "progresso" && t) {
+    $("#barraDown").style.display = "block";
+    $("#barraDown").firstElementChild.style.width = Math.max(2, d.progresso) + "%";
+    if (t.botao) t.botao.textContent = Math.round(d.progresso) + "%";
+  } else if (evento === "baixado") {
+    $("#barraDown").style.display = "none";
+    if (t && t.botao) { t.botao.textContent = "✓"; t.botao.disabled = true; }
+    $("#msgBusca").className = "msg";
+    $("#msgBusca").textContent = "Importada: " + d.musica.titulo;
+    aviso("Música salva na biblioteca");
+    carregarBiblioteca();
+  } else if (evento === "erro") {
+    $("#barraDown").style.display = "none";
+    if (t && t.botao) { t.botao.textContent = "Importar"; t.botao.disabled = false; }
+    $("#btnBuscar").disabled = false;
+    $("#msgBusca").className = "msg erro"; $("#msgBusca").textContent = d.mensagem;
+  } else if (evento === "aviso") {
+    aviso(d.mensagem);
+  } else if (evento === "link") {
+    receberLink(d.url);
+  }
+  if (t && (evento === "baixado" || evento === "erro" || evento === "resultados")) delete tarefas[d.tarefa];
+};
+
+// ---------------------------------------------------------------- buscar / importar
+function formato() { return document.querySelector("input[name=formato]:checked").value; }
+
+function importar(url, botao) {
+  if (botao) { botao.disabled = true; botao.innerHTML = '<span class="carregando"></span>'; }
+  $("#msgBusca").className = "msg"; $("#msgBusca").textContent = "Baixando…";
+  const id = N.baixar(url, formato());
+  tarefas[id] = { tipo: "baixar", botao };
+}
+
+function procurar(termo) {
+  $("#btnBuscar").disabled = true;
+  $("#resultados").innerHTML = "";
+  $("#msgBusca").className = "msg";
+  $("#msgBusca").innerHTML = '<span class="carregando"></span>Procurando…';
+  const id = N.procurar(termo);
+  tarefas[id] = { tipo: "procurar" };
+}
+
+function mostrarResultados(itens) {
+  $("#btnBuscar").disabled = false;
+  $("#msgBusca").className = "msg";
+  $("#msgBusca").textContent = itens.length ? `${itens.length} resultados` : "Nada encontrado.";
+  const box = $("#resultados"); box.innerHTML = "";
+  itens.forEach(v => {
+    const el = document.createElement("div");
+    el.className = "item resultado";
+    el.innerHTML = `<img alt="" loading="lazy"><div style="flex:1"><b></b><span class="sub"></span></div><button class="sec">Importar</button>`;
+    el.querySelector("img").src = v.capa;
+    el.querySelector("b").textContent = v.titulo;
+    el.querySelector(".sub").textContent = [v.canal, v.duracao ? txt(v.duracao) : ""].filter(Boolean).join(" · ");
+    el.querySelector("button").onclick = ev => importar(v.url, ev.currentTarget);
+    box.appendChild(el);
+  });
+}
+
+function receberLink(url) {
+  irPara("buscar");
+  $("#busca").value = url;
+  $("#btnBuscar").textContent = "Importar";
+  aviso("Link recebido do YouTube. Toque em Importar.");
+}
+
+$("#btnBuscar").onclick = () => {
+  const t = $("#busca").value.trim();
+  if (!t) return;
+  if (ehLink(t)) { importar(t); $("#busca").value = ""; $("#btnBuscar").textContent = "Buscar"; }
+  else procurar(t);
+};
+$("#busca").addEventListener("keydown", e => { if (e.key === "Enter") { e.target.blur(); $("#btnBuscar").click(); } });
+$("#busca").addEventListener("input", e => $("#btnBuscar").textContent = ehLink(e.target.value) ? "Importar" : "Buscar");
+$("#btnArquivo").onclick = () => N.importarArquivo();
+
+// ---------------------------------------------------------------- biblioteca
+function carregarBiblioteca() {
+  try { biblioteca = JSON.parse(N.biblioteca()); } catch (e) { biblioteca = []; }
+  if (atual) atual = biblioteca.find(m => m.id === atual.id) || null;
+  desenharBiblioteca();
+  desenharListaCulto();
+  if (!atual) fecharEditor();
+}
+
+function itemMusica(m, extra) {
+  const el = document.createElement("div");
+  el.className = "item";
+  el.innerHTML = `<img alt=""><div style="flex:1"><b></b><span class="sub"></span></div>${extra || ""}`;
+  el.querySelector("img").src = m.capa || "icone.svg";
+  el.querySelector("b").textContent = m.titulo;
+  if (m.semitons) el.querySelector("b").insertAdjacentHTML("beforeend", `<span class="tag">${m.semitons > 0 ? "+" : ""}${m.semitons} TOM</span>`);
+  return el;
+}
+
+function desenharBiblioteca() {
+  const box = $("#lista"); box.innerHTML = "";
+  if (!biblioteca.length) { box.innerHTML = '<span class="sub">Nenhuma música ainda. Use a aba Buscar.</span>'; return; }
+  biblioteca.forEach(m => {
+    const el = itemMusica(m);
+    el.querySelector(".sub").textContent = [m.canal, m.duracao ? txt(m.duracao) : "", m.momentos.join(", ")].filter(Boolean).join(" · ");
+    el.onclick = () => abrir(m.id);
+    box.appendChild(el);
+  });
+}
+
+// ---------------------------------------------------------------- editor (ensaio)
+NOTAS.forEach(n => {
+  $("#tomOriginal").insertAdjacentHTML("beforeend", `<option value="${n}">${n} (${NOMES[n]})</option><option value="${n}m">${n}m (${NOMES[n]} menor)</option>`);
+});
+
+function abrir(id) {
+  atual = biblioteca.find(m => m.id === id);
+  if (!atual) return;
+  $("#cardBiblioteca").classList.add("oculto");
+  $("#editor").classList.remove("oculto");
+  $("#tituloMusica").textContent = atual.titulo;
+  $("#capa").src = atual.capa || "icone.svg";
+  $("#tomOriginal").value = atual.tomOriginal || "";
+  $("#inicio").value = atual.inicio ? txtFino(atual.inicio) : "";
+  $("#fim").value = atual.fim ? txtFino(atual.fim) : "";
+  $("#infoArquivo").textContent = `${atual.video ? "Vídeo MP4" : "Áudio"} · ${atual.tamanhoMb} MB`;
+  mostrarTom(atual.semitons || 0);
+  desenharMomentos();
+  window.scrollTo({ top: 0 });
+}
+function fecharEditor() {
+  atual = null;
+  $("#editor").classList.add("oculto");
+  $("#cardBiblioteca").classList.remove("oculto");
+}
+$("#fecharEditor").onclick = fecharEditor;
+
+function salvar(campos) {
+  const r = JSON.parse(N.atualizarInfo(atual.id, JSON.stringify(campos)));
+  if (r.erro) { aviso(r.erro); return; }
+  Object.assign(atual, r);
+  const i = biblioteca.findIndex(m => m.id === r.id);
+  if (i >= 0) biblioteca[i] = atual;
+  desenharBiblioteca(); desenharListaCulto();
+}
+
+const tocandoEsta = () => atual && estado.id === atual.id;
+$("#ePlay").onclick = () => {
+  if (tocandoEsta()) N.alternar();
+  else N.tocar(atual.id, 300, false);
+};
+$("#ePosicao").addEventListener("change", e => {
+  if (!tocandoEsta()) return;
+  N.posicao(estado.inicio / 1000 + e.target.value / 1000 * (estado.fim - estado.inicio) / 1000);
+});
+
+// tom
+function mostrarTom(s) {
+  $("#slider").value = s;
+  $("#valorTom").textContent = (s > 0 ? "+" : "") + s;
+  const orig = $("#tomOriginal").value;
+  let rotulo;
+  if (!s) rotulo = orig ? `fica em ${orig}` : "tom original";
+  else if (orig) {
+    const menor = orig.endsWith("m"), base = orig.replace(/m$/, "");
+    rotulo = `${orig} → ${NOTAS[(NOTAS.indexOf(base) + s + 120) % 12]}${menor ? "m" : ""}`;
+  } else rotulo = `${s > 0 ? "sobe" : "desce"} ${Math.abs(s) === 1 ? "meio tom" : Math.abs(s) / 2 + " tom(ns)"}`;
+  $("#nomeTom").textContent = rotulo;
+}
+function definirTom(s) {
+  s = Math.max(-12, Math.min(12, s));
+  mostrarTom(s);
+  if (tocandoEsta()) N.tom(s);
+  salvar({ semitons: s });
+}
+$("#menos").onclick = () => definirTom((atual.semitons || 0) - 1);
+$("#mais").onclick = () => definirTom((atual.semitons || 0) + 1);
+$("#slider").oninput = e => mostrarTom(+e.target.value);
+$("#slider").onchange = e => definirTom(+e.target.value);
+$("#tomOriginal").onchange = () => { salvar({ tomOriginal: $("#tomOriginal").value }); mostrarTom(atual.semitons || 0); };
+
+// trecho
+$("#marcarInicio").onclick = () => { if (tocandoEsta()) $("#inicio").value = txtFino(estado.pos / 1000); else aviso("Toque a música primeiro."); };
+$("#marcarFim").onclick = () => { if (tocandoEsta()) $("#fim").value = txtFino(estado.pos / 1000); else aviso("Toque a música primeiro."); };
+$("#aplicarTrecho").onclick = () => {
+  const i = paraSeg($("#inicio").value), f = paraSeg($("#fim").value);
+  if (Number.isNaN(i) || Number.isNaN(f)) { aviso("Use minutos:segundos, ex.: 1:25"); return; }
+  if (i != null && f != null && f <= i) { aviso("O fim precisa ser depois do início."); return; }
+  salvar({ inicio: i || 0, fim: f || 0 });
+  N.tocar(atual.id, 300, false);
+  aviso("Trecho salvo. Tocando do início do trecho.");
+};
+$("#limparTrecho").onclick = () => {
+  $("#inicio").value = ""; $("#fim").value = "";
+  salvar({ inicio: 0, fim: 0 });
+  aviso("Vai tocar a música inteira.");
+};
+
+// momentos
+function desenharMomentos() {
+  const box = $("#momentosMusica"); box.innerHTML = "";
+  MOMENTOS.forEach(mo => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox"><span>${mo}</span>`;
+    const c = l.querySelector("input");
+    c.checked = atual.momentos.includes(mo);
+    c.onchange = () => salvar({ momentos: [...box.querySelectorAll("input")].map((x, k) => x.checked ? MOMENTOS[k] : null).filter(Boolean) });
+    box.appendChild(l);
+  });
+}
+
+// arquivo
+$("#compartilhar").onclick = () => N.compartilhar(atual.id);
+$("#salvarDownloads").onclick = () => aviso(N.salvarEmDownloads(atual.id));
+$("#apagarMusica").onclick = () => {
+  if (!confirm(`Apagar "${atual.titulo}" do celular?`)) return;
+  N.apagar(atual.id); atual = null; carregarBiblioteca(); aviso("Música apagada.");
+};
+
+// ---------------------------------------------------------------- culto
+function filaCulto() {
+  return filtroMomento === "Todos" ? biblioteca : biblioteca.filter(m => m.momentos.includes(filtroMomento));
+}
+function desenharListaCulto() {
+  if (filtroMomento !== "Todos" && !biblioteca.some(m => m.momentos.includes(filtroMomento))) filtroMomento = "Todos";
+  const filtro = $("#filtroMomentos"); filtro.innerHTML = "";
+  ["Todos", ...MOMENTOS].forEach(mo => {
+    const qtd = mo === "Todos" ? biblioteca.length : biblioteca.filter(m => m.momentos.includes(mo)).length;
+    if (mo !== "Todos" && !qtd) return;
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="radio" name="filtroMomento"><span>${mo} <em>${qtd}</em></span>`;
+    l.querySelector("input").checked = mo === filtroMomento;
+    l.querySelector("input").onchange = () => { filtroMomento = mo; desenharListaCulto(); };
+    filtro.appendChild(l);
+  });
+  const box = $("#listaCulto"); box.innerHTML = "";
+  const fila = filaCulto();
+  if (!fila.length) { box.innerHTML = '<span class="sub">Nenhuma música. Importe na aba Buscar e, no Ensaio, marque os momentos do culto de cada uma.</span>'; return; }
+  fila.forEach(m => {
+    const el = itemMusica(m, '<button class="sec">▶</button>');
+    if (estado.id === m.id) el.classList.add("ativo", "tocando");
+    el.querySelector(".sub").textContent = m.momentos.join(", ") || "sem momento";
+    el.onclick = () => tocarNoCulto(m);
+    box.appendChild(el);
+  });
+}
+function tocarNoCulto(m) {
+  N.tocar(m.id, fadeMs(), true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("#cPlay").onclick = () => {
+  if (estado.id) N.alternar();
+  else { const f = filaCulto(); if (f.length) tocarNoCulto(f[0]); }
+};
+$("#cParar").onclick = () => N.parar(fadeMs());
+$("#cProxima").onclick = () => {
+  const f = filaCulto(); if (!f.length) return;
+  const i = f.findIndex(m => m.id === estado.id);
+  tocarNoCulto(f[(i + 1) % f.length]);
+};
+$("#cMarcarA").onclick = () => { if (estado.id) N.marcarA(); };
+$("#cMarcarB").onclick = () => { if (estado.id && N.marcarB() < 0) aviso("Marque o A primeiro, e o B pelo menos 2 segundos depois."); };
+$("#cLoop").onclick = () => { if (!N.loop(!estado.loop)) aviso("Marque o início (A) e o fim (B) do trecho que vai repetir."); };
+$("#cVolume").oninput = e => N.volume(e.target.value / 100);
+$("#posicao").addEventListener("change", e => {
+  if (estado.id) N.posicao(estado.inicio / 1000 + e.target.value / 1000 * (estado.fim - estado.inicio) / 1000);
+});
+
+// ---------------------------------------------------------------- estado do tocador (atualiza a tela)
+let ultimoId = null, arrastando = false;
+["#posicao", "#ePosicao"].forEach(s => {
+  $(s).addEventListener("input", () => arrastando = true);
+  $(s).addEventListener("change", () => arrastando = false);
+});
+function atualizarTela() {
+  try { estado = JSON.parse(N.estado()); } catch (e) { estado = {}; }
+  const m = biblioteca.find(x => x.id === estado.id);
+  const dur = Math.max(0, (estado.fim || 0) - (estado.inicio || 0));
+  const rel = Math.max(0, (estado.pos || 0) - (estado.inicio || 0));
+  const frac = dur ? rel / dur * 1000 : 0;
+  // culto
+  $("#cPlay").textContent = estado.tocando ? "❚❚" : "▶";
+  $("#cPlay").classList.toggle("ativo", !!estado.tocando);
+  if (!arrastando) $("#posicao").value = frac;
+  $("#tAtual").textContent = txt((estado.pos || 0) / 1000);
+  $("#tTotal").textContent = txt((estado.fim || 0) / 1000);
+  $("#cMarcarA").textContent = "A: " + (estado.loopA >= 0 ? txtFino(estado.loopA / 1000) : "—");
+  $("#cMarcarB").textContent = "B: " + (estado.loopB >= 0 ? txtFino(estado.loopB / 1000) : "—");
+  $("#cLoop").textContent = estado.loop ? "🔁 Loop LIGADO" : "🔁 Loop desligado";
+  $("#cLoop").classList.toggle("ligado", !!estado.loop);
+  if (estado.id !== ultimoId) {
+    ultimoId = estado.id;
+    $("#agoraTitulo").textContent = m ? m.titulo : "Nada tocando";
+    $("#agoraInfo").textContent = m ? [m.momentos.join(", "), m.semitons ? `${m.semitons > 0 ? "+" : ""}${m.semitons} semitons` : "tom original"].filter(Boolean).join(" · ") : "Escolha uma música no repertório abaixo.";
+    desenharListaCulto();
+  }
+  // ensaio
+  const esta = tocandoEsta();
+  $("#ePlay").textContent = esta && estado.tocando ? "❚❚" : "▶";
+  if (!arrastando) $("#ePosicao").value = esta ? frac : 0;
+  $("#eAtual").textContent = esta ? txt(estado.pos / 1000) : "0:00";
+  $("#eTotal").textContent = esta ? txt(estado.fim / 1000) : (atual && atual.duracao ? txt(atual.duracao) : "0:00");
+}
+setInterval(atualizarTela, 200);
+
+// visualizador (animado conforme o tocador)
+const nivel = new Array(56).fill(0);
+function quadro(t) {
+  const cv = $("#visualCulto");
+  if (cv.offsetParent) {
+    const ctx = cv.getContext("2d"), w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+    const n = nivel.length, larg = w / n;
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "#00f0ff"); grad.addColorStop(.55, "#8a5cff"); grad.addColorStop(1, "#ff2bd6");
+    ctx.fillStyle = grad; ctx.shadowColor = "#ff2bd6"; ctx.shadowBlur = 12 * devicePixelRatio;
+    const vol = estado.tocando ? (estado.volume || 1) : 0;
+    for (let i = 0; i < n; i++) {
+      const alvo = vol ? (.25 + .55 * Math.abs(Math.sin(t / 260 + i * .7) * Math.sin(t / 410 + i * .23))) * (1 - i / n * .5) * vol
+                       : .05 + .04 * Math.sin(t / 700 + i / 3);
+      nivel[i] += (alvo - nivel[i]) * .25;
+      const bh = Math.max(2, nivel[i] * h * .95);
+      ctx.fillRect(i * larg + larg * .2, (h - bh) / 2, larg * .6, bh);
+    }
+  }
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+
+// ---------------------------------------------------------------- início
+(function iniciar() {
+  try { $("#versao").textContent = "versão " + N.versao(); } catch (e) {}
+  if (N.pronto()) $("#statusMotor").textContent = "PRONTO";
+  carregarBiblioteca();
+  if (biblioteca.length) irPara("ensaio");
+  const link = N.linkCompartilhado();
+  if (link) receberLink(link);
+})();

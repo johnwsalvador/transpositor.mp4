@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transpositor</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <header class="topo"><img src="icone.svg" alt=""><div><h1>Transpositor</h1><small id="versao">Tom · Trecho · Culto</small></div><span class="online" id="statusMotor">INICIANDO</span></header>
+
+  <nav class="abas">
+    <button class="aba ativa" data-aba="buscar">⌕ Buscar</button>
+    <button class="aba" data-aba="ensaio">🎧 Ensaio</button>
+    <button class="aba" data-aba="culto">✝ Culto</button>
+  </nav>
+
+  <!-- ================= BUSCAR ================= -->
+  <div id="abaBuscar">
+    <section class="card">
+      <h2>Procurar no YouTube</h2>
+      <div class="linha">
+        <input type="search" id="busca" placeholder="Música, artista… ou cole o link" autocomplete="off" enterkeyhint="search">
+        <button id="btnBuscar">Buscar</button>
+      </div>
+      <span class="rotulo">Salvar como</span>
+      <div class="chips">
+        <label><input type="radio" name="formato" value="mp4" checked><span>MP4 (vídeo)</span></label>
+        <label><input type="radio" name="formato" value="audio"><span>Só áudio (menor)</span></label>
+      </div>
+      <div class="barra" id="barraDown"><i></i></div>
+      <div class="msg" id="msgBusca"></div>
+      <div class="lista resultados" id="resultados"></div>
+    </section>
+    <section class="card">
+      <h2>Outras formas de importar</h2>
+      <div class="sub" style="margin-bottom:10px">No app do YouTube, toque em <b>Compartilhar</b> e escolha <b>Transpositor</b>. Ou traga um arquivo do celular, como um playback que você já tem.</div>
+      <button class="sec" id="btnArquivo" style="width:100%">📁 Importar arquivo do celular</button>
+    </section>
+  </div>
+
+  <!-- ================= ENSAIO ================= -->
+  <div id="abaEnsaio" class="oculto">
+    <section class="card" id="cardBiblioteca">
+      <h2>Biblioteca</h2>
+      <div class="lista" id="lista"><span class="sub">Carregando…</span></div>
+    </section>
+
+    <section class="card oculto" id="editor">
+      <button class="voltar" id="fecharEditor">‹ Biblioteca</button>
+      <h2 id="tituloMusica"></h2>
+      <img class="capa-grande" id="capa" alt="">
+      <div class="mini">
+        <button class="play" id="ePlay">▶</button>
+        <div class="tempo">
+          <input type="range" id="ePosicao" min="0" max="1000" value="0" aria-label="Posição">
+          <div class="tempos"><span id="eAtual">0:00</span><span id="eTotal">0:00</span></div>
+        </div>
+      </div>
+
+      <span class="rotulo">Tom (semitons) — muda na hora</span>
+      <div class="tom">
+        <button class="sec" id="menos" aria-label="Descer meio tom">−</button>
+        <div class="valor"><b id="valorTom">0</b><span class="sub" id="nomeTom">tom original</span></div>
+        <button class="sec" id="mais" aria-label="Subir meio tom">+</button>
+      </div>
+      <input type="range" id="slider" min="-12" max="12" step="1" value="0">
+      <div class="linha" style="margin-top:8px">
+        <span class="sub" style="flex:0 0 auto">Tom original:</span>
+        <select id="tomOriginal"><option value="">não sei</option></select>
+      </div>
+
+      <span class="rotulo">Trecho que vai tocar</span>
+      <div class="grade">
+        <div>
+          <input type="text" id="inicio" placeholder="Início 0:00" inputmode="decimal">
+          <button class="sec" id="marcarInicio" style="width:100%;margin-top:6px">Início aqui</button>
+        </div>
+        <div>
+          <input type="text" id="fim" placeholder="Fim (até o final)" inputmode="decimal">
+          <button class="sec" id="marcarFim" style="width:100%;margin-top:6px">Fim aqui</button>
+        </div>
+      </div>
+      <div class="linha" style="margin-top:8px">
+        <button class="sec" id="aplicarTrecho">✓ Salvar trecho</button>
+        <button class="sec" id="limparTrecho">Música inteira</button>
+      </div>
+
+      <span class="rotulo">Uso no culto</span>
+      <div class="chips multi" id="momentosMusica"></div>
+
+      <span class="rotulo">Arquivo</span>
+      <div class="sub" id="infoArquivo"></div>
+      <div class="acoes-musica">
+        <button class="sec" id="compartilhar">↗ Enviar</button>
+        <button class="sec" id="salvarDownloads">⬇ Salvar em Downloads</button>
+      </div>
+      <button class="perigo" id="apagarMusica" style="margin-top:14px;width:100%">Apagar música</button>
+    </section>
+  </div>
+
+  <!-- ================= CULTO ================= -->
+  <div id="abaCulto" class="oculto">
+    <section class="card palco">
+      <h2>Tocando agora</h2>
+      <div class="agora-titulo" id="agoraTitulo">Nada tocando</div>
+      <div class="sub" id="agoraInfo">Escolha uma música no repertório abaixo.</div>
+      <canvas id="visualCulto"></canvas>
+      <input type="range" id="posicao" min="0" max="1000" value="0" aria-label="Posição">
+      <div class="tempos"><span id="tAtual">0:00</span><span id="tTotal">0:00</span></div>
+      <div class="controles">
+        <button class="sec" id="cParar">⏹<small>Parar suave</small></button>
+        <button class="play" id="cPlay" aria-label="Tocar ou pausar">▶</button>
+        <button class="sec" id="cProxima">⏭<small>Próxima</small></button>
+      </div>
+
+      <span class="rotulo">Fundo contínuo (loop)</span>
+      <div class="linha">
+        <button class="sec" id="cMarcarA">Marcar A</button>
+        <button class="sec" id="cMarcarB">Marcar B</button>
+        <button class="sec" id="cLoop">🔁 Loop desligado</button>
+      </div>
+      <div class="sub" style="margin-top:6px">Marque um trecho (A → B) e ligue o loop: ele repete sem parar enquanto o pastor ora ou faz o apelo.</div>
+
+      <span class="rotulo">Volume</span>
+      <input type="range" id="cVolume" min="0" max="100" value="100" aria-label="Volume">
+      <span class="rotulo">Duração das transições</span>
+      <div class="chips">
+        <label><input type="radio" name="fade" value="2"><span>2 s</span></label>
+        <label><input type="radio" name="fade" value="4" checked><span>4 s</span></label>
+        <label><input type="radio" name="fade" value="8"><span>8 s</span></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Repertório do culto</h2>
+      <div class="chips filtro" id="filtroMomentos"></div>
+      <div class="lista" id="listaCulto" style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="simulador.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
