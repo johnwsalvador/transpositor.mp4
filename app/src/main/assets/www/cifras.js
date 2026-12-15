@@ -124,6 +124,7 @@ function mostrarBarra() {
 
 // ---------------------------------------------------------------- pacote de cifras (arquivo copiado pelo Android)
 window.aoPacoteCifras = d => {
+  if (window.REP && REP.fimDownload) REP.fimDownload(d.ok);
   if (!d.ok) { aviso(d.mensagem || "Não foi possível importar o pacote."); return; }
   const C = CF(); if (C) C.carregarPacote();
 };

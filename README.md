@@ -26,12 +26,15 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 
 ## Cifras no celular
 
-1. No PC, gere o pacote no app de repertório (botão *Gerar pacote para o celular*). Ele cria o arquivo `cifras.pacote` (ou partes `cifras.pacote.1`, `.2`…) protegido por senha.
-2. Leve o arquivo para o celular (cabo, Drive, WhatsApp para você mesmo…).
-3. No Altar FX, aba **Cifras** → **Importar pacote de cifras** → escolha o arquivo (ou todas as partes) → digite a senha do pacote.
-4. Para atualizar o repertório depois, repita com um pacote novo (**Atualizar pacote**).
+O repertório de cifras fica guardado neste repositório em `dados/cifras.pacote`, **protegido por senha** (AES-256 + PBKDF2). Sem a senha o arquivo não abre.
 
-As cifras **não** vão para o GitHub nem dentro do APK: ficam só no celular de quem importou o pacote.
+1. No Altar FX, aba **Cifras** → **☁ Baixar cifras**.
+2. O app baixa o pacote do GitHub, pede a **senha** e importa tudo para o celular.
+3. Depois disso as cifras funcionam **sem internet**. Para pegar uma versão nova do repertório, toque em **☁ Atualizar cifras**.
+
+Também dá para importar um `cifras.pacote` que esteja no celular (**📁 Arquivo do celular**).
+
+**Para atualizar o repertório no GitHub:** gere o pacote novo no app de repertório do PC (*Gerar pacote para o celular*) com a mesma senha e substitua o arquivo `dados/cifras.pacote` (enviar este arquivo não gera APK novo).
 
 ### Tocar junto
 

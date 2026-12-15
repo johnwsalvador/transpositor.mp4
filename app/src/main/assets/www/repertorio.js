@@ -134,7 +134,7 @@
     const i = m.dados.findIndex(d => d.pasta === ant); sel.value = i >= 0 ? String(i) : "";
     const dt = new Date(m.criado || Date.now()).toLocaleDateString("pt-BR");
     status(`${R.todas.length.toLocaleString("pt-BR")} cifras · pacote de ${dt}`);
-    el("rpImportar").textContent = "📥 Atualizar pacote";
+    el("rpBaixar").textContent = "☁ Atualizar cifras";
     setTimeout(montarIndice, 400);
     desenharLista(); desenharListaAtual(); desenharSalvas();
   }
@@ -209,6 +209,20 @@
     el("rpBusca").value = ""; desenharLista();
   };
   el("rpImportar").onclick = () => (window.Nativo && Nativo.importarPacoteCifras ? Nativo.importarPacoteCifras() : importarPacote());
+  /* baixa o pacote guardado no GitHub e, em seguida, pede a senha e importa */
+  el("rpBaixar").onclick = () => {
+    if (!(window.Nativo && Nativo.baixarPacoteCifras)) { importarPacote(); return; }
+    el("rpBaixar").disabled = true;
+    status("Baixando as cifras do GitHub…", true);
+    el("rpBarra").style.display = "block"; el("rpBarra").firstElementChild.style.width = "2%";
+    Nativo.baixarPacoteCifras();
+  };
+  R.progressoDownload = d => {
+    el("rpBarra").style.display = "block";
+    if (d.progresso >= 0) el("rpBarra").firstElementChild.style.width = Math.max(2, d.progresso) + "%";
+    status(`Baixando as cifras do GitHub… ${d.progresso >= 0 ? d.progresso + "%" : d.mb.toFixed(1) + " MB"}`, true);
+  };
+  R.fimDownload = ok => { el("rpBaixar").disabled = false; el("rpBarra").style.display = "none"; if (!ok) status(R.meta ? "" : "Não foi possível baixar. Confira a internet e tente de novo."); };
 
   // ============================================================ leitor de cifra
   const SUS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], BEM = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];

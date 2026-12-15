@@ -61,6 +61,9 @@ class Ponte(private val app: MainActivity) {
     @JavascriptInterface
     fun importarPacoteCifras() = app.escolherPacoteCifras()
 
+    @JavascriptInterface
+    fun baixarPacoteCifras() = app.baixarPacoteGithub()
+
     // ------------------------------------------------------------ YouTube
     @JavascriptInterface
     fun procurar(termo: String): String {

@@ -27,6 +27,7 @@ if (!window.Nativo) (function () {
     baixar: () => { const t = "d" + Date.now(); enviar("progresso", { tarefa: t, progresso: 45 }); return t; },
     cancelar: () => {}, atualizarMotorYoutube: () => {},
     importarPacoteCifras: () => enviar("pacote-cifras", { ok: true }),
+    baixarPacoteCifras: () => { window.aoNativo("pacote-progresso", { progresso: 50, mb: 6.5 }); enviar("pacote-cifras", { ok: true }); },
     verificarAtualizacao: () => enviar("atualizacao", { disponivel: true, nova: "1.0.3", atual: "1.0.2", tamanhoMb: 56 }),
     instalarAtualizacao: () => { [20, 60, 100].forEach((p, i) => setTimeout(() => window.aoNativo("atualizacao-progresso", { progresso: p }), 300 * (i + 1))); },
     tocar: (id) => { const m = bib.find(x => x.id === id); Object.assign(est, { id, pos: (m.inicio || 0) * 1000, inicio: (m.inicio || 0) * 1000, fim: (m.fim || m.duracao) * 1000, tocando: true, loop: false, loopA: -1, loopB: -1 }); return true; },

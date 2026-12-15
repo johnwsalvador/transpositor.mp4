@@ -223,6 +223,44 @@ class MainActivity : Activity() {
         else req.deny()
     }
 
+    /** Baixa o pacote de cifras guardado no GitHub (protegido por senha). */
+    fun baixarPacoteGithub() {
+        Thread {
+            try {
+                val url = "https://raw.githubusercontent.com/johnwsalvador/transpositor.mp4/main/dados/cifras.pacote"
+                val con = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 15000; readTimeout = 60000; instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "AltarFX-Android")
+                }
+                if (con.responseCode != 200) throw IllegalStateException("GitHub respondeu ${con.responseCode}")
+                val total = con.contentLengthLong
+                val tmp = File(pastaCifras.parentFile, "cifras-baixando.tmp")
+                var lido = 0L
+                var ultimo = -1
+                con.inputStream.use { ent ->
+                    tmp.outputStream().use { saida ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = ent.read(buf)
+                            if (n < 0) break
+                            saida.write(buf, 0, n)
+                            lido += n
+                            val p = if (total > 0) (lido * 100 / total).toInt() else -1
+                            if (p != ultimo) { ultimo = p; enviar("pacote-progresso", JSONObject().put("progresso", p).put("mb", lido / 1_000_000.0)) }
+                        }
+                    }
+                }
+                con.disconnect()
+                if (lido < 64) throw IllegalStateException("arquivo vazio")
+                pastaCifras.listFiles()?.forEach { it.delete() }
+                if (!tmp.renameTo(File(pastaCifras, "cifras.pacote"))) throw IllegalStateException("não consegui gravar o arquivo")
+                enviar("pacote-cifras", JSONObject().put("ok", true).put("origem", "github"))
+            } catch (e: Exception) {
+                enviar("pacote-cifras", JSONObject().put("ok", false).put("mensagem", "Não foi possível baixar as cifras (sem internet?): ${e.message}"))
+            }
+        }.start()
+    }
+
     /** Seletor para o cifras.pacote (ou as partes cifras.pacote.1, .2…) gerado no PC. */
     fun escolherPacoteCifras() {
         runOnUiThread {

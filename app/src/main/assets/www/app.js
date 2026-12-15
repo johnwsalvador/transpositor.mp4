@@ -87,6 +87,8 @@ window.aoNativo = (evento, d) => {
     aviso(d.mensagem);
   } else if (evento === "link") {
     receberLink(d.url);
+  } else if (evento === "pacote-progresso") {
+    if (window.REP && REP.progressoDownload) REP.progressoDownload(d);
   } else if (evento === "pacote-cifras") {
     if (window.aoPacoteCifras) window.aoPacoteCifras(d);
   } else if (evento === "atualizacao") {
