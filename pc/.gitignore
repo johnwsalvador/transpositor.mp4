@@ -1,0 +1,4 @@
+biblioteca/
+.venv/
+__pycache__/
+*.pyc

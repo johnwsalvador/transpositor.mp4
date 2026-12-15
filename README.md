@@ -33,6 +33,10 @@ O app não está na Play Store porque baixa vídeos do YouTube.
 
 A cada envio para a branch `main`, o GitHub Actions (`.github/workflows/apk.yml`) compila o app e publica uma nova versão em *Releases*. Não precisa de Android Studio nem de PC.
 
+## Versão para PC (Windows)
+
+A pasta [`pc/`](pc/) tem a versão para Windows, que inclui a **separação de voz e playback** (Demucs). Baixe o repositório em *Code → Download ZIP*, copie a pasta `pc` para `C:\Transpositor` e siga o [README da pasta](pc/README.md).
+
 ## Estrutura
 
 ```

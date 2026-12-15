@@ -1,0 +1,5 @@
+# Separação de voz e instrumental (opcional, ~1 GB). torchaudio 2.9+ quebra o salvamento do Demucs.
+torch<2.9
+torchaudio<2.9
+demucs==4.0.1
+soundfile

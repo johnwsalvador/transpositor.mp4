@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icone.svg">
+<title>Transpositor</title>
+<link rel="stylesheet" href="/estilo-futurista.css">
+</head>
+<body>
+<main>
+  <header class="topo"><img src="/icone.svg" alt=""><div><h1>Transpositor</h1><small>Tom · Recorte · Voz</small></div><span class="online">ONLINE</span></header>
+  <nav class="abas">
+    <button class="aba ativa" data-aba="ensaio">🎧 Ensaio</button>
+    <button class="aba" data-aba="culto">✝ Culto</button>
+  </nav>
+  <div class="aviso" id="aviso"></div>
+
+  <div id="abaEnsaio">
+
+  <section class="card">
+    <h2>Procurar no YouTube</h2>
+    <div class="linha">
+      <input type="search" id="url" placeholder="Nome da música, artista… ou cole o link" autocomplete="off" enterkeyhint="search">
+      <button id="btnBaixar">Buscar</button>
+    </div>
+    <div class="barra" id="barraDown"><i></i></div>
+    <div class="msg" id="msgDown"></div>
+    <div class="lista resultados" id="resultados"></div>
+  </section>
+
+  <section class="card">
+    <h2>Biblioteca</h2>
+    <div class="lista" id="lista"><span class="sub">Carregando…</span></div>
+  </section>
+
+  <section class="card oculto" id="editor">
+    <h2 id="tituloMusica"></h2>
+    <div class="tela"><video id="player" controls playsinline preload="metadata"></video><canvas id="visual"></canvas></div>
+
+    <span class="rotulo">Tom (semitons)</span>
+    <div class="tom">
+      <button class="sec" id="menos" aria-label="Descer meio tom">−</button>
+      <div class="valor"><b id="valorTom">0</b><span class="sub" id="nomeTom">tom original</span></div>
+      <button class="sec" id="mais" aria-label="Subir meio tom">+</button>
+    </div>
+    <input type="range" id="slider" min="-12" max="12" step="1" value="0">
+    <div class="linha" style="margin-top:8px">
+      <span class="sub" style="flex:0 0 auto">Tom original da música:</span>
+      <select id="tomOriginal">
+        <option value="">não sei</option>
+      </select>
+    </div>
+
+    <span class="rotulo">Recorte (opcional)</span>
+    <div class="grade">
+      <div>
+        <input type="text" id="inicio" placeholder="Início 0:00" inputmode="numeric">
+        <button class="sec" id="marcarInicio" style="width:100%;margin-top:6px">Marcar início aqui</button>
+      </div>
+      <div>
+        <input type="text" id="fim" placeholder="Fim (até o final)" inputmode="numeric">
+        <button class="sec" id="marcarFim" style="width:100%;margin-top:6px">Marcar fim aqui</button>
+      </div>
+    </div>
+    <div class="linha" style="margin-top:8px">
+      <button class="sec" id="ouvirTrecho">▶ Ouvir trecho</button>
+      <button class="sec" id="limparTrecho">Limpar recorte</button>
+    </div>
+
+    <span class="rotulo">O que exportar</span>
+    <div class="chips">
+      <label><input type="radio" name="modo" value="completo" checked><span>Música completa</span></label>
+      <label><input type="radio" name="modo" value="voz"><span>Só a voz</span></label>
+      <label><input type="radio" name="modo" value="instrumental"><span>Playback (sem voz)</span></label>
+      <label><input type="radio" name="modo" value="ambos"><span>Voz + playback</span></label>
+    </div>
+
+    <span class="rotulo">Formato</span>
+    <div class="chips">
+      <label><input type="radio" name="formato" value="mp4" checked><span>MP4 (vídeo)</span></label>
+      <label><input type="radio" name="formato" value="mp3"><span>MP3 (áudio)</span></label>
+    </div>
+
+    <button id="btnProcessar" style="width:100%;margin-top:16px">Gerar versão</button>
+    <div class="barra" id="barraProc"><i></i></div>
+    <div class="msg" id="msgProc"></div>
+
+    <span class="rotulo">Versões geradas</span>
+    <div id="versoes"><span class="sub">Nenhuma ainda.</span></div>
+
+    <span class="rotulo">Uso no culto</span>
+    <div class="chips multi" id="momentosMusica"></div>
+    <div class="linha" style="margin-top:10px">
+      <span class="sub" style="flex:0 0 auto">Tocar no culto:</span>
+      <select id="versaoCulto"></select>
+    </div>
+    <div class="msg" id="msgCulto"></div>
+
+    <button class="perigo" id="apagarMusica" style="margin-top:12px">Apagar música da biblioteca</button>
+  </section>
+  </div>
+
+  <div id="abaCulto" class="oculto">
+    <section class="card palco">
+      <h2>Tocando agora</h2>
+      <div class="agora-titulo" id="agoraTitulo">Nada tocando</div>
+      <div class="sub" id="agoraInfo">Escolha uma música no repertório abaixo.</div>
+      <canvas id="visualCulto"></canvas>
+      <input type="range" id="posicao" min="0" max="1000" value="0" aria-label="Posição">
+      <div class="tempos"><span id="tAtual">0:00</span><span id="tTotal">0:00</span></div>
+      <div class="controles">
+        <button class="sec" id="cParar" title="Abaixa o volume aos poucos e para">⏹<small>Parar suave</small></button>
+        <button class="play" id="cPlay" aria-label="Tocar ou pausar">▶</button>
+        <button class="sec" id="cProxima" title="Passa para a próxima com transição">⏭<small>Próxima</small></button>
+      </div>
+
+      <span class="rotulo">Fundo contínuo (loop)</span>
+      <div class="linha">
+        <button class="sec" id="cMarcarA">Marcar A</button>
+        <button class="sec" id="cMarcarB">Marcar B</button>
+        <button class="sec" id="cLoop">🔁 Loop desligado</button>
+      </div>
+      <div class="sub" id="loopInfo" style="margin-top:6px">Marque um trecho (A → B) e ligue o loop: ele repete sem parar enquanto o pastor fala, na oração ou no apelo.</div>
+
+      <span class="rotulo">Volume</span>
+      <input type="range" id="cVolume" min="0" max="100" value="100" aria-label="Volume">
+      <span class="rotulo">Duração das transições</span>
+      <div class="chips" id="fadeOps">
+        <label><input type="radio" name="fade" value="2"><span>2 s</span></label>
+        <label><input type="radio" name="fade" value="4" checked><span>4 s</span></label>
+        <label><input type="radio" name="fade" value="8"><span>8 s</span></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Repertório do culto</h2>
+      <div class="chips filtro" id="filtroMomentos"></div>
+      <div class="lista" id="listaCulto" style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const NOTAS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const NOMES = {"C":"Dó","C#":"Dó#","D":"Ré","D#":"Ré#","E":"Mi","F":"Fá","F#":"Fá#","G":"Sol","G#":"Sol#","A":"Lá","A#":"Lá#","B":"Si"};
+let biblioteca = [], atual = null, semitons = 0, status = {};
+
+NOTAS.forEach(n => {
+  $("#tomOriginal").insertAdjacentHTML("beforeend", `<option value="${n}">${n} (${NOMES[n]})</option>`);
+  $("#tomOriginal").insertAdjacentHTML("beforeend", `<option value="${n}m">${n}m (${NOMES[n]} menor)</option>`);
+});
+
+// ---------- tempo mm:ss <-> segundos
+function paraSeg(txt) {
+  txt = (txt || "").trim().replace(",", ".");
+  if (!txt) return null;
+  const p = txt.split(":").map(Number);
+  if (p.some(isNaN)) return NaN;
+  return p.reduce((acc, v) => acc * 60 + v, 0);
+}
+function paraTxt(s) {
+  const m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r.toFixed(1).padStart(4, "0")}`;
+}
+
+async function api(caminho, opcoes = {}) {
+  const r = await fetch(caminho, { headers: { "Content-Type": "application/json" }, ...opcoes });
+  const dados = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const det = dados.detail;
+    throw new Error(Array.isArray(det) ? det.map(d => d.msg).join("; ") : (det || `Erro ${r.status}`));
+  }
+  return dados;
+}
+
+function acompanhar(tid, barra, msg, aoConcluir) {
+  const b = $(barra), m = $(msg);
+  b.style.display = "block"; m.className = "msg";
+  const passo = async () => {
+    let t;
+    try { t = await api(`/api/tarefas/${tid}`); } catch (e) { m.className = "msg erro"; m.textContent = e.message; return; }
+    b.firstElementChild.style.width = t.progresso + "%";
+    m.textContent = t.status + (t.status === "baixando" ? ` ${t.progresso}%` : "");
+    if (t.status === "concluída") { setTimeout(() => b.style.display = "none", 600); aoConcluir(t.resultado); }
+    else if (t.status === "erro") { b.style.display = "none"; m.className = "msg erro"; m.textContent = t.erro; aoConcluir(null); }
+    else setTimeout(passo, 1200);
+  };
+  passo();
+}
+
+// ---------- biblioteca
+async function carregarBiblioteca(selecionar) {
+  biblioteca = await api("/api/biblioteca");
+  const lista = $("#lista");
+  if (!biblioteca.length) { desenharListaCulto(); lista.innerHTML = '<span class="sub">Nenhuma música ainda. Cole um link acima.</span>'; $("#editor").classList.add("oculto"); return; }
+  lista.innerHTML = "";
+  biblioteca.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "item" + (atual && atual.id === m.id ? " ativo" : "");
+    const dur = m.duracao ? paraTxt(m.duracao).replace(/\.\d$/, "") : "";
+    el.innerHTML = `<img src="${m.miniatura || "/icone.svg"}" alt=""><div><b></b><span class="sub"></span></div>`;
+    el.querySelector("b").textContent = m.titulo;
+    el.querySelector(".sub").textContent = [m.canal, dur, m.versoes.length ? `${m.versoes.length} versão(ões)` : ""].filter(Boolean).join(" · ");
+    el.onclick = () => abrir(m.id);
+    lista.appendChild(el);
+  });
+  desenharListaCulto();
+  const alvo = selecionar || (atual && atual.id);
+  if (alvo && biblioteca.find(m => m.id === alvo)) abrir(alvo, !!selecionar);
+}
+
+function abrir(id, rolar = true) {
+  const mudou = !atual || atual.id !== id;
+  atual = biblioteca.find(m => m.id === id);
+  document.querySelectorAll("#lista .item").forEach((el, i) => el.classList.toggle("ativo", biblioteca[i] && biblioteca[i].id === id));
+  $("#editor").classList.remove("oculto");
+  $("#tituloMusica").textContent = atual.titulo;
+  if (mudou) {
+    $("#player").src = atual.video;
+    $("#inicio").value = ""; $("#fim").value = "";
+    definirTom(0); $("#msgProc").textContent = "";
+  }
+  desenharVersoes();
+  desenharCultoEditor();
+  if (rolar) $("#editor").scrollIntoView({ behavior: "smooth" });
+}
+
+function desenharVersoes() {
+  const box = $("#versoes");
+  if (!atual.versoes.length) { box.innerHTML = '<span class="sub">Nenhuma ainda.</span>'; return; }
+  box.innerHTML = "";
+  atual.versoes.forEach(v => {
+    const el = document.createElement("div");
+    el.className = "versao";
+    const midia = v.nome.endsWith(".mp4") ? `<video controls playsinline preload="none" src="${encodeURI(v.url)}"></video>` : `<audio controls preload="none" src="${encodeURI(v.url)}"></audio>`;
+    el.innerHTML = `<div><b></b> <span class="sub">${v.tamanho_mb} MB</span></div>${midia}
+      <div class="acoes"><a href="${encodeURI(v.url)}" download>⬇ Baixar</a><span style="flex:1"></span><button class="perigo">Apagar</button></div>`;
+    el.querySelector("b").textContent = v.nome;
+    el.querySelector("button").onclick = async () => {
+      if (!confirm("Apagar esta versão?")) return;
+      await api(`/api/biblioteca/${atual.id}/versoes/${encodeURIComponent(v.nome)}`, { method: "DELETE" });
+      carregarBiblioteca();
+    };
+    box.appendChild(el);
+  });
+}
+
+// ---------- tom
+function definirTom(v) {
+  semitons = Math.max(-12, Math.min(12, v));
+  $("#slider").value = semitons;
+  $("#valorTom").textContent = (semitons > 0 ? "+" : "") + semitons;
+  atualizarNomeTom();
+}
+function atualizarNomeTom() {
+  const orig = $("#tomOriginal").value;
+  if (!semitons) { $("#nomeTom").textContent = orig ? `fica em ${orig}` : "tom original"; return; }
+  const meio = Math.abs(semitons) === 1 ? "meio tom" : `${Math.abs(semitons) / 2} tom(ns)`;
+  let txt = `${semitons > 0 ? "sobe" : "desce"} ${meio}`;
+  if (orig) {
+    const menor = orig.endsWith("m"), base = orig.replace(/m$/, "");
+    const novo = NOTAS[(NOTAS.indexOf(base) + semitons + 120) % 12] + (menor ? "m" : "");
+    txt = `${orig} → ${novo}`;
+  }
+  $("#nomeTom").textContent = txt;
+}
+$("#menos").onclick = () => definirTom(semitons - 1);
+$("#mais").onclick = () => definirTom(semitons + 1);
+$("#slider").oninput = e => definirTom(+e.target.value);
+$("#tomOriginal").onchange = atualizarNomeTom;
+
+// ---------- recorte
+$("#marcarInicio").onclick = () => $("#inicio").value = paraTxt($("#player").currentTime);
+$("#marcarFim").onclick = () => $("#fim").value = paraTxt($("#player").currentTime);
+$("#limparTrecho").onclick = () => { $("#inicio").value = ""; $("#fim").value = ""; };
+let paradaTrecho = null;
+$("#ouvirTrecho").onclick = () => {
+  const p = $("#player"), i = paraSeg($("#inicio").value) || 0, f = paraSeg($("#fim").value);
+  p.currentTime = i; p.play();
+  if (paradaTrecho) p.removeEventListener("timeupdate", paradaTrecho);
+  paradaTrecho = () => { if (f && p.currentTime >= f) { p.pause(); p.removeEventListener("timeupdate", paradaTrecho); } };
+  p.addEventListener("timeupdate", paradaTrecho);
+};
+
+// ---------- ações
+function ehLink(t) { return /(youtube\.com|youtu\.be)\//i.test(t); }
+
+async function importar(url, botao) {
+  if (botao) botao.disabled = true;
+  $("#btnBaixar").disabled = true;
+  try {
+    const t = await api("/api/baixar", { method: "POST", body: JSON.stringify({ url }) });
+    acompanhar(t.id, "#barraDown", "#msgDown", r => {
+      $("#btnBaixar").disabled = false;
+      if (botao) { botao.disabled = false; if (r) { botao.textContent = "✓ Importada"; botao.disabled = true; } }
+      if (r) { $("#msgDown").textContent = `Importada: ${r.titulo}`; carregarBiblioteca(r.id); }
+    });
+  } catch (e) {
+    $("#btnBaixar").disabled = false; if (botao) botao.disabled = false;
+    $("#msgDown").className = "msg erro"; $("#msgDown").textContent = e.message;
+  }
+}
+
+async function procurar(termo) {
+  const box = $("#resultados");
+  $("#btnBaixar").disabled = true;
+  $("#msgDown").className = "msg"; $("#msgDown").textContent = "Procurando…";
+  box.innerHTML = "";
+  try {
+    const itens = await api(`/api/procurar?q=${encodeURIComponent(termo)}`);
+    $("#msgDown").textContent = itens.length ? `${itens.length} resultados` : "Nada encontrado.";
+    itens.forEach(v => {
+      const el = document.createElement("div");
+      el.className = "item resultado";
+      const dur = v.duracao ? paraTxt(v.duracao).replace(/\.\d$/, "") : "";
+      el.innerHTML = `<img src="${v.miniatura}" alt="" loading="lazy"><div style="flex:1"><b></b><span class="sub"></span></div><button class="sec">Importar</button>`;
+      el.querySelector("b").textContent = v.titulo;
+      el.querySelector(".sub").textContent = [v.canal, dur].filter(Boolean).join(" · ");
+      el.querySelector("button").onclick = ev => { ev.stopPropagation(); importar(v.url, ev.currentTarget); };
+      el.querySelector("img").onclick = () => window.open(v.url, "_blank");
+      box.appendChild(el);
+    });
+  } catch (e) { $("#msgDown").className = "msg erro"; $("#msgDown").textContent = e.message; }
+  $("#btnBaixar").disabled = false;
+}
+
+$("#btnBaixar").onclick = () => {
+  const t = $("#url").value.trim();
+  if (!t) return;
+  if (ehLink(t)) { importar(t); $("#url").value = ""; } else procurar(t);
+};
+$("#url").addEventListener("input", e => $("#btnBaixar").textContent = ehLink(e.target.value) ? "Importar" : "Buscar");
+$("#url").addEventListener("keydown", e => { if (e.key === "Enter") $("#btnBaixar").click(); });
+
+$("#btnProcessar").onclick = async () => {
+  const inicio = paraSeg($("#inicio").value), fim = paraSeg($("#fim").value);
+  if (Number.isNaN(inicio) || Number.isNaN(fim)) { $("#msgProc").className = "msg erro"; $("#msgProc").textContent = "Use o formato minutos:segundos, ex.: 1:25"; return; }
+  if (inicio != null && fim != null && fim <= inicio) { $("#msgProc").className = "msg erro"; $("#msgProc").textContent = "O fim precisa ser depois do início."; return; }
+  const modo = document.querySelector("input[name=modo]:checked").value;
+  if (modo !== "completo" && !status.demucs) { $("#msgProc").className = "msg erro"; $("#msgProc").textContent = "Separação de voz não instalada no PC. Rode: pip install demucs"; return; }
+  const corpo = { id: atual.id, semitons, inicio: inicio || null, fim: fim || null, modo,
+                  formato: document.querySelector("input[name=formato]:checked").value };
+  $("#btnProcessar").disabled = true;
+  try {
+    const t = await api("/api/processar", { method: "POST", body: JSON.stringify(corpo) });
+    acompanhar(t.id, "#barraProc", "#msgProc", r => {
+      $("#btnProcessar").disabled = false;
+      if (r) { $("#msgProc").textContent = "Pronto! Versão adicionada abaixo."; carregarBiblioteca(); }
+    });
+  } catch (e) { $("#btnProcessar").disabled = false; $("#msgProc").className = "msg erro"; $("#msgProc").textContent = e.message; }
+};
+
+$("#apagarMusica").onclick = async () => {
+  if (!confirm(`Apagar "${atual.titulo}" e todas as versões?`)) return;
+  await api(`/api/biblioteca/${atual.id}`, { method: "DELETE" });
+  atual = null; $("#editor").classList.add("oculto"); carregarBiblioteca();
+};
+
+
+// ---------- visualizador de áudio (neon)
+(() => {
+  const player = $("#player"), cv = $("#visual"), ctx = cv.getContext("2d");
+  let analisador = null, dados = null;
+  function ligar() {
+    if (analisador) return;
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const fonte = ac.createMediaElementSource(player);
+      analisador = ac.createAnalyser(); analisador.fftSize = 128; analisador.smoothingTimeConstant = .8;
+      fonte.connect(analisador); analisador.connect(ac.destination);
+      dados = new Uint8Array(analisador.frequencyBinCount);
+      player.addEventListener("play", () => ac.resume());
+    } catch (e) { analisador = null; }
+  }
+  player.addEventListener("play", ligar);
+  function desenhar(t) {
+    const w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+    ctx.clearRect(0, 0, w, h);
+    const n = 48, larg = w / n;
+    if (analisador && !player.paused) analisador.getByteFrequencyData(dados);
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "#00f0ff"); grad.addColorStop(.55, "#8a5cff"); grad.addColorStop(1, "#ff2bd6");
+    ctx.fillStyle = grad; ctx.shadowColor = "#00f0ff"; ctx.shadowBlur = 10 * devicePixelRatio;
+    for (let i = 0; i < n; i++) {
+      let v = analisador && !player.paused ? dados[Math.floor(i * dados.length / n * .85)] / 255
+                                           : .06 + .05 * Math.sin(t / 600 + i / 3);
+      const bh = Math.max(2, v * h * .92);
+      ctx.fillRect(i * larg + larg * .2, (h - bh) / 2, larg * .6, bh);
+    }
+    requestAnimationFrame(desenhar);
+  }
+  requestAnimationFrame(desenhar);
+})();
+
+
+// ================================================================ CULTO
+let MOMENTOS = ["Abertura","Louvor","Adoração","Oração","Palavra","Apelo","Ofertas","Ceia","Encerramento"];
+let filtroMomento = "Todos";
+
+function arquivoCulto(m) {
+  const v = m.versoes.find(v => v.nome === m.versao_culto);
+  return v ? { url: v.url, nome: v.nome } : { url: m.video, nome: "Original" };
+}
+
+// ---------- configuração no editor (ensaio)
+function desenharCultoEditor() {
+  const box = $("#momentosMusica");
+  box.innerHTML = "";
+  MOMENTOS.forEach(mo => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" value="${mo}"><span>${mo}</span>`;
+    l.querySelector("input").checked = atual.momentos.includes(mo);
+    l.querySelector("input").onchange = salvarCulto;
+    box.appendChild(l);
+  });
+  const sel = $("#versaoCulto");
+  sel.innerHTML = '<option value="">Original (vídeo importado)</option>';
+  atual.versoes.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.nome; o.textContent = v.nome; sel.appendChild(o);
+  });
+  sel.value = atual.versao_culto || "";
+}
+async function salvarCulto() {
+  const momentos = [...document.querySelectorAll("#momentosMusica input:checked")].map(i => i.value);
+  try {
+    const novo = await api(`/api/biblioteca/${atual.id}/culto`, { method: "PUT", body: JSON.stringify({ momentos, versao: $("#versaoCulto").value }) });
+    Object.assign(atual, novo);
+    $("#msgCulto").className = "msg"; $("#msgCulto").textContent = "Salvo no repertório do culto";
+    setTimeout(() => $("#msgCulto").textContent = "", 1800);
+    desenharListaCulto();
+  } catch (e) { $("#msgCulto").className = "msg erro"; $("#msgCulto").textContent = e.message; }
+}
+$("#versaoCulto").onchange = salvarCulto;
+
+// ---------- abas
+document.querySelectorAll(".aba").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".aba").forEach(x => x.classList.toggle("ativa", x === b));
+  const culto = b.dataset.aba === "culto";
+  $("#abaEnsaio").classList.toggle("oculto", culto);
+  $("#abaCulto").classList.toggle("oculto", !culto);
+  if (culto) { $("#player").pause(); desenharListaCulto(); }
+  window.scrollTo({ top: 0 });
+});
+
+// ---------- filtro e repertório
+function desenharFiltro() {
+  const box = $("#filtroMomentos"); box.innerHTML = "";
+  ["Todos", ...MOMENTOS].forEach(mo => {
+    const qtd = mo === "Todos" ? biblioteca.length : biblioteca.filter(m => m.momentos.includes(mo)).length;
+    if (mo !== "Todos" && !qtd) return;
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="radio" name="filtroMomento" value="${mo}"><span>${mo} <em>${qtd}</em></span>`;
+    l.querySelector("input").checked = mo === filtroMomento;
+    l.querySelector("input").onchange = () => { filtroMomento = mo; desenharListaCulto(); };
+    box.appendChild(l);
+  });
+}
+function filaCulto() {
+  return filtroMomento === "Todos" ? biblioteca : biblioteca.filter(m => m.momentos.includes(filtroMomento));
+}
+function desenharListaCulto() {
+  if (!biblioteca.some(m => m.momentos.includes(filtroMomento))) filtroMomento = "Todos";
+  desenharFiltro();
+  const box = $("#listaCulto"); box.innerHTML = "";
+  const fila = filaCulto();
+  if (!fila.length) { box.innerHTML = '<span class="sub">Nenhuma música ainda. No modo Ensaio, abra uma música e marque em "Uso no culto" os momentos em que ela entra.</span>'; return; }
+  fila.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "item" + (palco.musica && palco.musica.id === m.id ? " ativo tocando" : "");
+    el.innerHTML = `<img src="${m.miniatura || "/icone.svg"}" alt=""><div style="flex:1"><b></b><span class="sub"></span></div><button class="sec">▶</button>`;
+    el.querySelector("b").textContent = m.titulo;
+    el.querySelector(".sub").textContent = [m.momentos.join(", ") || "sem momento", arquivoCulto(m).nome === "Original" ? "original" : "versão editada"].join(" · ");
+    el.onclick = () => tocarMusica(m);
+    box.appendChild(el);
+  });
+}
+
+// ---------- motor de áudio com transições
+const palco = { ctx: null, master: null, analisador: null, decks: [], atual: 0, musica: null,
+                loopA: null, loopB: null, loopOn: false, emLoop: false, wake: null };
+
+function iniciarAudio() {
+  if (palco.ctx) { palco.ctx.resume(); return; }
+  const ctx = palco.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  palco.master = ctx.createGain();
+  palco.analisador = ctx.createAnalyser(); palco.analisador.fftSize = 128; palco.analisador.smoothingTimeConstant = .8;
+  palco.master.connect(palco.analisador); palco.analisador.connect(ctx.destination);
+  palco.master.gain.value = $("#cVolume").value / 100;
+  for (let i = 0; i < 2; i++) {
+    const el = new Audio(); el.preload = "auto";
+    const g = ctx.createGain(); g.gain.value = 0;
+    ctx.createMediaElementSource(el).connect(g); g.connect(palco.master);
+    el.addEventListener("ended", () => { if (i === palco.atual) atualizarBotoes(); });
+    palco.decks.push({ el, g });
+  }
+}
+const fadeSeg = () => +document.querySelector("input[name=fade]:checked").value;
+function rampa(g, alvo, seg) {
+  const t = palco.ctx.currentTime;
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(g.gain.value, t);
+  g.gain.linearRampToValueAtTime(alvo, t + Math.max(.02, seg));
+}
+const deckAtual = () => palco.decks[palco.atual];
+
+async function tocarMusica(m) {
+  iniciarAudio();
+  const seg = fadeSeg();
+  const antigo = deckAtual();
+  const tocandoAntes = palco.musica && !antigo.el.paused;
+  if (tocandoAntes) {  // crossfade: sai o atual, entra o novo
+    rampa(antigo.g, 0, seg);
+    const elAntigo = antigo.el; setTimeout(() => { if (palco.decks.indexOf(antigo) !== palco.atual) elAntigo.pause(); }, seg * 1000 + 100);
+    palco.atual = 1 - palco.atual;
+  }
+  const d = deckAtual();
+  d.el.src = arquivoCulto(m).url;
+  d.g.gain.value = 0;
+  palco.musica = m; palco.loopA = palco.loopB = null; palco.loopOn = false;
+  try { await d.el.play(); } catch (e) { alert("Não foi possível tocar: " + e.message); return; }
+  rampa(d.g, 1, tocandoAntes ? seg : Math.min(seg, 2));
+  $("#agoraTitulo").textContent = m.titulo;
+  $("#agoraInfo").textContent = [m.momentos.join(", "), arquivoCulto(m).nome].filter(Boolean).join(" · ");
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: m.titulo, artist: m.canal, artwork: m.miniatura ? [{ src: m.miniatura }] : [] });
+  manterTelaLigada();
+  atualizarLoop(); atualizarBotoes(); desenharListaCulto();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function playPause() {
+  if (!palco.musica) { const f = filaCulto(); if (f.length) tocarMusica(f[0]); return; }
+  iniciarAudio();
+  const d = deckAtual();
+  if (d.el.paused) { d.el.play(); rampa(d.g, 1, .6); manterTelaLigada(); }
+  else { rampa(d.g, 0, .6); setTimeout(() => { d.el.pause(); atualizarBotoes(); }, 650); }
+  setTimeout(atualizarBotoes, 50);
+}
+function pararSuave() {
+  if (!palco.musica) return;
+  const d = deckAtual(), seg = fadeSeg();
+  rampa(d.g, 0, seg);
+  $("#cParar").disabled = true;
+  setTimeout(() => { d.el.pause(); d.el.currentTime = palco.loopOn ? palco.loopA : 0; $("#cParar").disabled = false; atualizarBotoes(); }, seg * 1000 + 80);
+}
+function proxima() {
+  const f = filaCulto(); if (!f.length) return;
+  const i = palco.musica ? f.findIndex(m => m.id === palco.musica.id) : -1;
+  tocarMusica(f[(i + 1) % f.length]);
+}
+function atualizarBotoes() {
+  const d = palco.decks.length ? deckAtual() : null;
+  const tocando = d && !d.el.paused && !d.el.ended;
+  $("#cPlay").textContent = tocando ? "❚❚" : "▶";
+  $("#cPlay").classList.toggle("ativo", !!tocando);
+}
+
+// ---------- loop A-B para fundo contínuo
+function atualizarLoop() {
+  const fmt = s => s == null ? "—" : paraTxt(s);
+  $("#cMarcarA").textContent = `A: ${fmt(palco.loopA)}`;
+  $("#cMarcarB").textContent = `B: ${fmt(palco.loopB)}`;
+  $("#cLoop").textContent = palco.loopOn ? "🔁 Loop LIGADO" : "🔁 Loop desligado";
+  $("#cLoop").classList.toggle("ligado", palco.loopOn);
+}
+$("#cMarcarA").onclick = () => { if (!palco.musica) return; palco.loopA = deckAtual().el.currentTime; if (palco.loopB != null && palco.loopB <= palco.loopA) palco.loopB = null; atualizarLoop(); };
+$("#cMarcarB").onclick = () => { if (!palco.musica) return; const t = deckAtual().el.currentTime; if (palco.loopA == null || t - palco.loopA < 2) { alert("Marque o B pelo menos 2 segundos depois do A."); return; } palco.loopB = t; atualizarLoop(); };
+$("#cLoop").onclick = () => {
+  if (palco.loopA == null || palco.loopB == null) { alert("Marque primeiro o início (A) e o fim (B) do trecho que vai repetir."); return; }
+  palco.loopOn = !palco.loopOn; atualizarLoop();
+};
+function checarLoop() {
+  if (!palco.loopOn || palco.emLoop || !palco.musica) return;
+  const d = deckAtual();
+  if (d.el.paused || d.el.currentTime < palco.loopB - .12) return;
+  // emenda suave: abaixa rápido, volta ao A e sobe de novo
+  palco.emLoop = true;
+  rampa(d.g, 0, .1);
+  setTimeout(() => { d.el.currentTime = palco.loopA; rampa(d.g, 1, .15); setTimeout(() => palco.emLoop = false, 200); }, 110);
+}
+
+// ---------- posição, volume, tela
+let arrastando = false;
+$("#posicao").addEventListener("input", () => arrastando = true);
+$("#posicao").addEventListener("change", e => { arrastando = false; if (palco.musica) { const d = deckAtual().el; d.currentTime = e.target.value / 1000 * (d.duration || 0); } });
+$("#cVolume").oninput = e => { if (palco.master) rampa(palco.master, e.target.value / 100, .08); };
+$("#cPlay").onclick = playPause;
+$("#cParar").onclick = pararSuave;
+$("#cProxima").onclick = proxima;
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("play", playPause);
+  navigator.mediaSession.setActionHandler("pause", playPause);
+  navigator.mediaSession.setActionHandler("nexttrack", proxima);
+}
+async function manterTelaLigada() {
+  try { if ("wakeLock" in navigator && !palco.wake) { palco.wake = await navigator.wakeLock.request("screen"); palco.wake.addEventListener("release", () => palco.wake = null); } } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && palco.musica && !deckAtual().el.paused) manterTelaLigada(); });
+
+function quadroPalco(t) {
+  checarLoop();
+  if (palco.musica) {
+    const d = deckAtual().el, dur = d.duration || 0;
+    if (!arrastando && dur) $("#posicao").value = d.currentTime / dur * 1000;
+    $("#tAtual").textContent = paraTxt(d.currentTime || 0).replace(/\.\d$/, "");
+    $("#tTotal").textContent = dur ? paraTxt(dur).replace(/\.\d$/, "") : "0:00";
+  }
+  const cv = $("#visualCulto");
+  if (cv.offsetParent) {
+    const ctx = cv.getContext("2d"), w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+    const n = 56, larg = w / n, dados = new Uint8Array(64);
+    const ativo = palco.analisador && palco.musica && !deckAtual().el.paused;
+    if (ativo) palco.analisador.getByteFrequencyData(dados);
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "#00f0ff"); grad.addColorStop(.55, "#8a5cff"); grad.addColorStop(1, "#ff2bd6");
+    ctx.fillStyle = grad; ctx.shadowColor = "#ff2bd6"; ctx.shadowBlur = 12 * devicePixelRatio;
+    for (let i = 0; i < n; i++) {
+      const v = ativo ? dados[Math.floor(i * 54 / n)] / 255 : .05 + .04 * Math.sin(t / 700 + i / 3);
+      const bh = Math.max(2, v * h * .95);
+      ctx.fillRect(i * larg + larg * .2, (h - bh) / 2, larg * .6, bh);
+    }
+  }
+  requestAnimationFrame(quadroPalco);
+}
+requestAnimationFrame(quadroPalco);
+
+// ---------- início
+(async () => {
+  try {
+    status = await api("/api/status");
+    try { MOMENTOS = await api("/api/momentos"); } catch {}
+    const avisos = [];
+    if (!status.rubberband) avisos.push("FFmpeg sem rubberband: a transposição funciona, mas com qualidade menor. Instale o FFmpeg completo (veja o README).");
+    if (!status.demucs) avisos.push("Separação de voz desativada: rode <code>pip install demucs</code> no PC.");
+    if (avisos.length) { $("#aviso").innerHTML = avisos.join("<br>"); $("#aviso").style.display = "block"; }
+  } catch {}
+  carregarBiblioteca();
+})();
+</script>
+</body>
+</html>
