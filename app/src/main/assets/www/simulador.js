@@ -2,7 +2,7 @@
 // Dentro do app Android, window.Nativo já existe e este arquivo não faz nada.
 if (!window.Nativo) (function () {
   const bib = [
-    { id: "a1", titulo: "Dízimos e Ofertas - Adhemar de Campos (Ao Vivo)", canal: "Adhemar de Campos", duracao: 245, momentos: ["Apelo", "Oração"], semitons: -2, tomOriginal: "G", capa: "", video: true, tamanhoMb: 18.4, inicio: 0, fim: 0 },
+    { id: "a1", titulo: "Dízimos e Ofertas - Adhemar de Campos (Ao Vivo)", canal: "Adhemar de Campos", duracao: 245, momentos: ["Apelo", "Oração"], semitons: -2, tomOriginal: "G", capa: "", video: true, tamanhoMb: 18.4, inicio: 0, fim: 0, arquivo: "midia.m4a" },
     { id: "a2", titulo: "Celebração de Abertura (exemplo)", canal: "Banda Exemplo", duracao: 212, momentos: ["Abertura"], semitons: 0, tomOriginal: "", capa: "", video: false, tamanhoMb: 3.2, inicio: 0, fim: 0 },
   ];
   const est = { id: "", pos: 0, inicio: 0, fim: 0, tocando: false, loopA: -1, loopB: -1, loop: false, volume: 1 };
@@ -29,9 +29,12 @@ if (!window.Nativo) (function () {
     ouvirPrevia: (url, ini) => { const t = "pv" + Date.now(); window._pv = { id: url, pos: ini * 1000, dur: 240000, tocando: true, t0: Date.now() }; enviar("previa", { tarefa: t, ok: true, url }); return t; },
     pararPrevia: () => { window._pv = null; },
     pularPrevia: s => { if (window._pv) window._pv.pos += s * 1000; },
-    estadoPrevia: () => { const p = window._pv; if (!p) return "{}"; return JSON.stringify({ id: p.id, pos: p.pos + (Date.now() - p.t0), dur: p.dur, tocando: true, carregando: false, terminou: false }); },
+    estadoPrevia: () => { const p = window._pv; if (!p) return "{}"; const pos = p.pos + (Date.now() - p.t0); return JSON.stringify({ id: p.id, pos: Math.min(pos, p.dur), dur: p.dur, tocando: pos < p.dur, carregando: false, terminou: pos >= p.dur }); },
     sugestoes: t => enviar("sugestoes", { termo: t, itens: [t + " aline barros", t + " playback", t + " ao vivo", t + " cifra"] }),
     arquivoParte: (nome, b64, ini, fim, mime) => { window._enviado = (window._enviado || 0) + b64.length; if (fim) window._enviadoNome = nome; },
+    saidaAudio: () => "bluetooth",
+    arquivoTemp: (n, b, p, u) => u ? "file:///cache/temp/" + n : "",
+    tocarArquivoTeste: () => { window._pv = { id: "teste", pos: 0, dur: 11000, tocando: true, t0: Date.now() }; window._calStart = performance.now(); },
     cancelar: () => {}, atualizarMotorYoutube: () => {},
     importarPacoteCifras: () => enviar("pacote-cifras", { ok: true }),
     baixarPacoteCifras: () => { window.aoNativo("pacote-progresso", { progresso: 50, mb: 6.5 }); enviar("pacote-cifras", { ok: true }); },

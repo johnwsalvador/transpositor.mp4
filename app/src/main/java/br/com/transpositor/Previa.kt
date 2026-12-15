@@ -8,6 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -20,9 +21,13 @@ class Previa(context: Context, private val aoErro: (String) -> Unit) {
     private val player: ExoPlayer = ExoPlayer.Builder(context)
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(
-                DefaultHttpDataSource.Factory()
-                    .setUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
-                    .setAllowCrossProtocolRedirects(true)
+                // internet (prévia) e arquivos do aparelho (cliques da calibração)
+                DefaultDataSource.Factory(
+                    context,
+                    DefaultHttpDataSource.Factory()
+                        .setUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
+                        .setAllowCrossProtocolRedirects(true)
+                )
             )
         )
         .build().apply {
@@ -55,7 +60,7 @@ class Previa(context: Context, private val aoErro: (String) -> Unit) {
                 .put("carregando", player.playbackState == Player.STATE_BUFFERING)
                 .put("terminou", player.playbackState == Player.STATE_ENDED)
                 .toString()
-            principal.postDelayed(this, 250)
+            principal.postDelayed(this, 40)
         }
     }
 

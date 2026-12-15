@@ -259,6 +259,7 @@
         <label><input type="checkbox" id="kSemFone"><span>Sem fone (cancelar eco)</span></label>
       </div>
       <div class="sub k-dica">🎧 Use fone de ouvido: assim o microfone escuta só a sua voz e a avaliação fica certa.</div>
+      <div class="k-linha" style="margin-top:8px"><span class="sub" id="kLatInfo" style="flex:1"></span><button class="sec k-cal" id="kCalibrar">🎯 Calibrar</button></div>
     </section>
 
     <section class="card k-palco" id="kPalco">
@@ -280,11 +281,14 @@
       <div class="k-nota-final"><b id="kNotaFinal">0</b><span id="kEstrelas">☆☆☆☆☆</span></div>
       <div class="k-metricas" id="kMetricas"></div>
       <div class="sub" id="kComentario" style="margin:8px 0 12px"></div>
-      <div class="k-linha"><button class="play" id="kOuvir">▶</button><div style="flex:1"><b>Ouvir minha voz com o playback</b><div class="sub" id="kOuvirInfo">sincronizado</div></div></div>
-      <span class="rotulo">Sincronia da voz</span>
+      <div class="k-linha"><button class="play" id="kOuvir">▶</button><div style="flex:1"><b>Ouvir minha voz com o playback</b><div class="sub" id="kOuvirInfo">voz tratada + playback</div></div></div>
+      <span class="rotulo">Efeito na voz</span>
+      <div class="chips" id="kEfeitos"></div>
+      <span class="rotulo">Ajuste fino da sincronia</span>
+      <div class="sub" style="margin:-4px 0 6px">Se a voz ainda estiver atrasada, puxe para o +. Ou <a href="#" id="kCalibrar2" onclick="return false">calibre o atraso</a>.</div>
       <div class="k-linha"><button class="sec" id="kSyncM">−</button><input type="range" id="kSync" min="-600" max="600" step="10" value="0"><button class="sec" id="kSyncP">+</button><span class="sub" id="kSyncTxt">0 ms</span></div>
       <span class="rotulo">Volume da voz</span>
-      <input type="range" id="kVolVoz" min="0" max="150" value="100">
+      <input type="range" id="kVolVoz" min="30" max="200" value="100">
       <div class="acoes-musica" style="margin-top:12px">
         <button id="kSalvar">💾 Salvar</button>
         <button class="sec" id="kEnviar">↗ Enviar</button>
@@ -354,6 +358,14 @@
       <textarea id="imTexto" rows="10" placeholder="[Intro] G  D  Em  C&#10;&#10;G            D&#10;Letra da música…"></textarea>
     </div>
     <div class="acoes-musica" style="margin-top:12px"><button class="sec" id="imCancelar">Cancelar</button><button id="imSalvar">💾 Salvar</button></div>
+  </div>
+</div>
+<div class="modal oculto" id="kModalCal">
+  <div class="card modal-caixa">
+    <h2>Calibrar atraso</h2>
+    <div class="sub" id="kCalTxt" style="margin-bottom:12px"></div>
+    <div class="barra" id="kCalBarra" style="display:block"><i></i></div>
+    <div class="acoes-musica" style="margin-top:14px"><button class="sec" id="kCalFechar">Fechar</button><button id="kCalOk">Começar</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>

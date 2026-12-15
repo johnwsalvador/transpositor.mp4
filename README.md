@@ -35,8 +35,9 @@ Aba **🎤 Cantar**, para treinar de verdade:
 3. Toque em **● GRAVAR**: contagem 3-2-1, o playback começa e o microfone grava a sua voz.
 4. Enquanto canta: a **nota** que você está cantando, o **ponteiro de afinação** (ciano = afinado, amarelo = quase, rosa = fora) e o **desenho da sua voz** sobre as notas do tom.
 5. No fim: **nota geral** com estrelas e os detalhes — **Afinação** (quantos cents fora da nota, em média), **Firmeza** das notas longas, **No tom** (notas dentro do tom da música; precisa do tom original informado no Ensaio) e **Voz presente** — com dicas do que melhorar (ex.: "você tende a cantar acima da nota").
-6. **▶ Ouvir** toca a sua voz por cima do playback, no mesmo ponto da música, para conferir o tempo. **Sincronia da voz** corrige o atraso do microfone do celular (fica guardado).
-7. **💾 Salvar** guarda em **Minhas gravações** (no celular); **↗ Enviar** manda pelo WhatsApp etc. — voz + playback mixados quando o tom é o original; com tom mudado, vai só a voz.
+6. **Atraso do celular**: a voz é adiantada automaticamente pelo atraso do fone/microfone (estimado por tipo de saída: Bluetooth, fio ou alto-falante). Para ficar exato, toque em **🎯 Calibrar**: o app toca 12 cliques e você diz "TÁ" junto; o atraso medido fica guardado para aquele tipo de fone.
+7. **▶ Ouvir** monta um único áudio com a **voz tratada + playback** (no tom em que você cantou) e toca. **Efeito na voz**: *Natural*, *Estúdio* (limpeza dos graves, brilho, compressão e reverb leve) ou *Igreja* (reverb de templo). **Ajuste fino da sincronia** e **volume da voz** para acertar.
+8. **💾 Salvar** guarda em **Minhas gravações** (no celular); **↗ Enviar** manda o mesmo áudio tratado (WAV) pelo WhatsApp etc.
 
 A avaliação de **tempo/ritmo automática** precisa da melodia de referência da música (próximo passo, gerada no PC a partir da voz separada); por enquanto o tempo é conferido ouvindo a gravação com o playback.
 

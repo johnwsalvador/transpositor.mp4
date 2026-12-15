@@ -58,6 +58,33 @@ class Ponte(private val app: MainActivity) {
     @JavascriptInterface
     fun importarArquivo() = app.escolherArquivo()
 
+    /** Arquivo temporário vindo da interface (ex.: cliques da calibração). Devolve o endereço no último pedaço. */
+    @JavascriptInterface
+    fun arquivoTemp(nome: String, base64: String, primeiro: Boolean, ultimo: Boolean): String {
+        val pasta = File(app.cacheDir, "temp").apply { mkdirs() }
+        val f = File(pasta, nome.replace(Regex("[^\\w.-]"), "_"))
+        java.io.FileOutputStream(f, !primeiro).use { it.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)) }
+        return if (ultimo) android.net.Uri.fromFile(f).toString() else ""
+    }
+
+    /** Toca um arquivo do aparelho pelo mesmo caminho de áudio das músicas (usado na calibração do atraso). */
+    @JavascriptInterface
+    fun tocarArquivoTeste(uri: String) = app.previa.tocar("teste", uri, 0)
+
+    /** Por onde o som está saindo: "bluetooth", "fio" ou "alto-falante". */
+    @JavascriptInterface
+    fun saidaAudio(): String {
+        val am = app.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val tipos = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
+        val bt = listOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26 /* BLE_HEADSET */, 27 /* BLE_SPEAKER */)
+        val fio = listOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_HEADSET)
+        return when {
+            tipos.any { it in bt } -> "bluetooth"
+            tipos.any { it in fio } -> "fio"
+            else -> "alto-falante"
+        }
+    }
+
     /** Recebe um arquivo da interface em pedaços (base64) e, no último, abre o "Enviar para…". */
     @JavascriptInterface
     fun arquivoParte(nome: String, base64: String, primeiro: Boolean, ultimo: Boolean, mime: String) {

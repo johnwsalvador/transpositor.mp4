@@ -13,7 +13,7 @@
   let gravando = false, laco = null, tInicio = 0, amostras = [], semSomDesde = 0;
   K.atual = null; // gravação aberta no resultado
   const vozAudio = new Audio();
-  let ouvindo = false, lacoOuvir = null;
+  let ouvindo = false;
 
   // ============================================================ escolha da música, tom e letra
   function preencherMusicas() {
@@ -205,7 +205,7 @@
         linha("Voz presente", r.presenca, "tempo em que você cantou");
       el("kComentario").textContent = comentario(r);
     }
-    el("kSync").value = g.sync || ler("kSyncPadrao", 0); atualizarSync();
+    el("kSync").value = g.sync || 0; atualizarSync(); invalidarMix(); desenharEfeitos(); mostrarLatencia();
     el("kSalvar").classList.toggle("oculto", !!g.salvo);
     el("kDescartar").textContent = g.salvo ? "Fechar" : "Descartar";
     el("kResultado").scrollIntoView({ behavior: "smooth" });
@@ -298,6 +298,7 @@
       K.atual = {
         id: "G" + Date.now(), musicaId: musica.id, titulo: musica.titulo, data: Date.now(), posInicio: K.posInicio || 0,
         dur, semitons: musica.semitons || 0, metricas: avaliar(), blob, mime: blob.type, amostras: amostras.slice(), salvo: false,
+        latencia: latencia(), rota: rota(), sync: 0,
       };
       desenharGrafico(true);
       mostrarResultado();
@@ -306,42 +307,254 @@
   }
   el("kGravar").onclick = () => (gravando ? terminar() : comecar());
 
-  // ============================================================ ouvir: voz por cima do playback
+  // ============================================================ atraso do celular (latência) e calibração
+  const PADRAO = { bluetooth: 260, fio: 140, "alto-falante": 160 };
+  const NOME_ROTA = { bluetooth: "fone Bluetooth", fio: "fone com fio", "alto-falante": "alto-falante" };
+  function rota() { try { return N.saidaAudio ? N.saidaAudio() : "fio"; } catch (e) { return "fio"; } }
+  function latencia(r) { r = r || rota(); return ler("kLat_" + r, PADRAO[r] || 150); }
+  function mostrarLatencia() {
+    const r = rota(), cal = ler("kLat_" + r, null) != null;
+    el("kLatInfo").textContent = `Atraso compensado: ${latencia(r)} ms · ${NOME_ROTA[r] || r} (${cal ? "calibrado" : "estimado — calibre para ficar exato"})`;
+  }
+  function wav(amostras, sr) {
+    const n = amostras.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    s(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); s(8, "WAVE"); s(12, "fmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, amostras[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+    return new Blob([b], { type: "audio/wav" });
+  }
+  async function enviarPedacos(blob, nome, fn) {
+    const bytes = new Uint8Array(await blob.arrayBuffer()), PEDACO = 512 * 1024; let r = "";
+    for (let i = 0; i < bytes.length; i += PEDACO) {
+      const parte = bytes.subarray(i, i + PEDACO);
+      let bin = ""; for (let j = 0; j < parte.length; j += 8192) bin += String.fromCharCode.apply(null, parte.subarray(j, j + 8192));
+      r = fn(nome, btoa(bin), i === 0, i + PEDACO >= bytes.length);
+    }
+    return r;
+  }
+  const CLIQUES = Array.from({ length: 12 }, (_, i) => 1000 + i * 750);
+  function trilhaCliques() {
+    const sr = 22050, x = new Float32Array(Math.ceil(sr * 11));
+    CLIQUES.forEach((ms, k) => {
+      const ini = Math.round(ms / 1000 * sr), f = k % 4 === 0 ? 1500 : 1000;
+      for (let i = 0; i < sr * 0.04; i++) x[ini + i] = Math.sin(2 * Math.PI * f * i / sr) * Math.exp(-i / (sr * 0.012)) * 0.8;
+    });
+    return wav(x, sr);
+  }
+  async function calibrar() {
+    const r = rota(), m = el("kModalCal");
+    m.classList.remove("oculto");
+    el("kCalTxt").innerHTML = `Saída: <b>${NOME_ROTA[r] || r}</b>. Com o fone no ouvido, toque em Começar e diga <b>"TÁ"</b> curto e forte junto com cada clique (12 cliques).`;
+    el("kCalBarra").firstElementChild.style.width = "0%"; el("kCalOk").disabled = false; el("kCalOk").textContent = "Começar";
+    el("kCalOk").onclick = () => medir(r);
+  }
+  async function medir(r) {
+    el("kCalOk").disabled = true; el("kCalTxt").textContent = "Preparando…";
+    let st, ctx;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) { el("kCalTxt").textContent = "Sem acesso ao microfone."; el("kCalOk").disabled = false; return; }
+    const uri = await enviarPedacos(trilhaCliques(), "cliques.wav", (n, b, p, u) => N.arquivoTemp(n, b, p, u));
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(st), proc = ctx.createScriptProcessor(256, 1, 1), energias = [], pares = [];
+    proc.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0); let s = 0;
+      for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+      energias.push({ t: performance.now() - d.length / ctx.sampleRate * 1000, e: Math.sqrt(s / d.length) });
+      e.outputBuffer.getChannelData(0).fill(0);
+    };
+    src.connect(proc); proc.connect(ctx.destination);
+    el("kCalTxt").innerHTML = 'Diga <b>"TÁ"</b> junto com cada clique…';
+    N.tocarArquivoTeste(uri);
+    const t0 = performance.now();
+    await new Promise(fim => {
+      const laco = setInterval(() => {
+        let s; try { s = JSON.parse(N.estadoPrevia()); } catch (e) { return; }
+        if (s.id === "teste") {
+          pares.push({ t: performance.now(), pos: s.pos, tocando: s.tocando });
+          el("kCalBarra").firstElementChild.style.width = Math.min(100, s.pos / 10500 * 100) + "%";
+        }
+        if ((s.id === "teste" && (s.terminou || s.pos > 10400)) || performance.now() - t0 > 16000) { clearInterval(laco); fim(); }
+      }, 10);
+    });
+    N.pararPrevia(); st.getTracks().forEach(t => t.stop()); try { ctx.close(); } catch (e) { }
+    // relógio da música: pos = t + deslocamento (usa as leituras recém-atualizadas)
+    const mud = pares.filter((p, i) => i && p.tocando && p.pos !== pares[i - 1].pos && p.pos > 300);
+    if (mud.length < 10) { el("kCalTxt").textContent = "Não consegui acompanhar os cliques. Tente de novo."; el("kCalOk").disabled = false; el("kCalOk").textContent = "Tentar de novo"; return; }
+    const desl = mud.map(p => p.pos - p.t).sort((a, b) => b - a), d0 = desl[Math.floor(desl.length * 0.2)];
+    // início das falas ("TÁ")
+    const ruido = energias.filter(x => x.t < pares[0].t + 600).map(x => x.e).sort((a, b) => a - b);
+    const piso = ruido.length ? ruido[Math.floor(ruido.length / 2)] : 0.005, lim = Math.max(0.02, piso * 5);
+    const falas = []; let ult = -1e9;
+    energias.forEach((x, i) => {
+      if (x.e > lim && i > 3 && energias[i - 1].e < lim && energias[i - 2].e < lim * 0.8 && x.t - ult > 350) { falas.push(x.t); ult = x.t; }
+    });
+    const difs = [];
+    falas.forEach(t => {
+      const p = t + d0;
+      let k = 0, melhor = 1e9; CLIQUES.forEach((c, i) => { if (Math.abs(p - c) < Math.abs(melhor)) { melhor = p - c; k = i; } });
+      if (k >= 2 && Math.abs(melhor) < 375) difs.push(melhor);
+    });
+    if (difs.length < 4) { el("kCalTxt").textContent = `Ouvi ${falas.length} fala(s), poucas para medir. Fale "TÁ" mais forte, bem junto com o clique, e tente de novo.`; el("kCalOk").disabled = false; el("kCalOk").textContent = "Tentar de novo"; return; }
+    difs.sort((a, b) => a - b);
+    const lat = Math.round(Math.max(0, Math.min(700, difs[Math.floor(difs.length / 2)])) / 10) * 10;
+    gravar("kLat_" + r, lat);
+    el("kCalBarra").firstElementChild.style.width = "100%";
+    el("kCalTxt").innerHTML = `Pronto! Atraso medido: <b>${lat} ms</b> (${NOME_ROTA[r] || r}). As próximas gravações já saem no tempo certo.`;
+    el("kCalOk").disabled = false; el("kCalOk").textContent = "Medir de novo";
+    mostrarLatencia();
+    if (K.atual && !K.atual.salvo) { K.atual.latencia = lat; invalidarMix(); }
+  }
+  el("kCalibrar").onclick = calibrar;
+  el("kCalibrar2").onclick = calibrar;
+  el("kCalFechar").onclick = () => el("kModalCal").classList.add("oculto");
+
+  // ============================================================ mix final: voz tratada + playback (para ouvir e para enviar)
+  const SR = 32000;
+  function mono(buf, ini, n) {
+    const out = new Float32Array(Math.max(0, n));
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) out[i] += (d[ini + i] || 0) / buf.numberOfChannels; }
+    return out;
+  }
+  /* muda o tom sem mudar a velocidade: estica no tempo (WSOLA) e reamostra */
+  function mudarTom(x, semitons) {
+    const r = Math.pow(2, semitons / 12), N0 = 1024, Hs = N0 / 2, Ha = Hs / r, tol = 160, L = 256;
+    const outLen = Math.floor(x.length * r) + N0, y = new Float32Array(outLen), nrm = new Float32Array(outLen), w = new Float32Array(N0);
+    for (let i = 0; i < N0; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N0);
+    let posIn = 0, posOut = 0, delta = 0;
+    while (posOut + N0 < outLen) {
+      const ini = Math.round(posIn) + delta;
+      if (ini < 0 || ini + N0 + Hs + L >= x.length) break;
+      for (let i = 0; i < N0; i++) { y[posOut + i] += x[ini + i] * w[i]; nrm[posOut + i] += w[i]; }
+      const nat = ini + Hs, prox = Math.round(posIn + Ha);
+      let melhor = 0, mc = -Infinity;
+      for (let d = -tol; d <= tol; d += 4) {
+        const p = prox + d; if (p < 0 || p + L >= x.length) continue;
+        let c = 0; for (let k = 0; k < L; k += 2) c += x[nat + k] * x[p + k];
+        if (c > mc) { mc = c; melhor = d; }
+      }
+      delta = melhor; posIn += Ha; posOut += Hs;
+    }
+    for (let i = 0; i < outLen; i++) if (nrm[i] > 1e-3) y[i] /= nrm[i];
+    const out = new Float32Array(x.length);
+    for (let i = 0; i < out.length; i++) { const p = i * r, i0 = Math.floor(p), f = p - i0; out[i] = (y[i0] || 0) * (1 - f) + (y[i0 + 1] || 0) * f; }
+    return out;
+  }
+  function rmsAtivo(d) {
+    let s = 0, n = 0; const B = 1024;
+    for (let i = 0; i + B < d.length; i += B) { let e = 0; for (let k = 0; k < B; k++) e += d[i + k] * d[i + k]; e /= B; if (e > 1e-5) { s += e; n++; } }
+    return n ? Math.sqrt(s / n) : 0;
+  }
+  function impulso(ctx, seg, brilho) {
+    const n = Math.floor(ctx.sampleRate * seg), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    let lp = 0;
+    for (let i = 0; i < n; i++) { const r = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); lp += (r - lp) * brilho; d[i] = lp; }
+    return b;
+  }
+  const EFEITOS = {
+    natural: { nome: "Natural", hp: 80, grave: -1, presenca: 2, ar: 1, thr: -18, ratio: 2, rev: 0, wet: 0 },
+    estudio: { nome: "Estúdio", hp: 90, grave: -3, presenca: 4, ar: 3, thr: -24, ratio: 3.5, rev: 1.5, wet: 0.2 },
+    igreja: { nome: "Igreja", hp: 100, grave: -2, presenca: 3, ar: 2, thr: -22, ratio: 3, rev: 2.8, wet: 0.34 },
+  };
+  let efeito = ler("kEfeito", "estudio"), mixCache = null;
+  function invalidarMix() { mixCache = null; }
+  async function renderMix(g) {
+    const chave = [g.id, efeito, g.latencia, g.sync, el("kVolVoz").value].join("|");
+    if (mixCache && mixCache.chave === chave) return mixCache.blob;
+    const fx = EFEITOS[efeito] || EFEITOS.estudio;
+    const dec = new OfflineAudioContext(1, 1, SR);
+    const voz = await g.blob.arrayBuffer().then(a => dec.decodeAudioData(a));
+    const m = biblioteca.find(x => x.id === g.musicaId);
+    let mus = null;
+    if (m) { try { mus = await fetch(`/biblioteca/${m.id}/${m.arquivo}`).then(r => r.arrayBuffer()).then(a => dec.decodeAudioData(a)); } catch (e) { mus = null; } }
+    const comp = ((g.latencia || 0) + (g.sync || 0)) / 1000; // a voz é adiantada por isso
+    const dur = Math.max(1, voz.duration - Math.max(0, comp)), len = Math.floor(dur * SR);
+    const off = new OfflineAudioContext(1, len, SR);
+    const mestre = off.createDynamicsCompressor();
+    mestre.threshold.value = -6; mestre.knee.value = 6; mestre.ratio.value = 12; mestre.attack.value = 0.003; mestre.release.value = 0.12;
+    mestre.connect(off.destination);
+    // playback (com o mesmo tom em que foi cantado)
+    let rmsM = 0;
+    if (mus) {
+      const ini = Math.floor((g.posInicio || 0) / 1000 * SR);
+      let seg = mono(mus, ini, Math.min(len, mus.length - ini));
+      if (g.semitons) seg = mudarTom(seg, g.semitons);
+      rmsM = rmsAtivo(seg);
+      const b = off.createBuffer(1, seg.length, SR); b.copyToChannel(seg, 0);
+      const fm = off.createBufferSource(); fm.buffer = b;
+      const gm = off.createGain(); gm.gain.value = 0.85; fm.connect(gm); gm.connect(mestre); fm.start(0);
+    }
+    // voz: limpeza, presença, compressão e ambiência
+    const fv = off.createBufferSource(); fv.buffer = voz;
+    const hp = off.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = fx.hp; hp.Q.value = 0.7;
+    const gr = off.createBiquadFilter(); gr.type = "peaking"; gr.frequency.value = 300; gr.Q.value = 1; gr.gain.value = fx.grave;
+    const pr = off.createBiquadFilter(); pr.type = "peaking"; pr.frequency.value = 3000; pr.Q.value = 0.9; pr.gain.value = fx.presenca;
+    const ar = off.createBiquadFilter(); ar.type = "highshelf"; ar.frequency.value = 9000; ar.gain.value = fx.ar;
+    const cp = off.createDynamicsCompressor(); cp.threshold.value = fx.thr; cp.knee.value = 12; cp.ratio.value = fx.ratio; cp.attack.value = 0.005; cp.release.value = 0.18;
+    const rmsV = rmsAtivo(voz.getChannelData(0));
+    const nivel = rmsV ? (rmsM ? Math.min(14, Math.max(0.3, rmsM * 1.5 / rmsV)) : 0.2 / rmsV) : 1;
+    const gv = off.createGain(); gv.gain.value = nivel * (el("kVolVoz").value / 100);
+    fv.connect(hp); hp.connect(gr); gr.connect(pr); pr.connect(ar); ar.connect(cp); cp.connect(gv); gv.connect(mestre);
+    if (fx.rev) {
+      const cv = off.createConvolver(); cv.buffer = impulso(off, fx.rev, 0.35);
+      const pre = off.createDelay(0.1); pre.delayTime.value = 0.02;
+      const wet = off.createGain(); wet.gain.value = fx.wet;
+      gv.connect(pre); pre.connect(cv); cv.connect(wet); wet.connect(mestre);
+    }
+    if (comp >= 0) fv.start(0, comp); else fv.start(-comp, 0);
+    const r = await off.startRendering(), d = r.getChannelData(0);
+    let pico = 0; for (let i = 0; i < d.length; i++) pico = Math.max(pico, Math.abs(d[i]));
+    if (pico > 0) { const k = 0.95 / pico; for (let i = 0; i < d.length; i++) d[i] *= k; }
+    const blob = wav(d, SR);
+    mixCache = { chave, blob };
+    return blob;
+  }
+
+  // ============================================================ ouvir (o mix pronto, voz e playback juntos)
+  function desenharEfeitos() {
+    const box = el("kEfeitos"); box.innerHTML = "";
+    Object.keys(EFEITOS).forEach(k => {
+      const l = document.createElement("label");
+      l.innerHTML = `<input type="radio" name="kEfeito"><span>${EFEITOS[k].nome}</span>`;
+      l.querySelector("input").checked = k === efeito;
+      l.querySelector("input").onchange = () => { efeito = k; gravar("kEfeito", k); invalidarMix(); if (ouvindo) { pararOuvir(); ouvir(); } };
+      box.appendChild(l);
+    });
+  }
   function atualizarSync() {
     const v = +el("kSync").value;
     el("kSyncTxt").textContent = (v > 0 ? "+" : "") + v + " ms";
     if (K.atual) K.atual.sync = v;
   }
-  el("kSync").oninput = () => { atualizarSync(); gravar("kSyncPadrao", +el("kSync").value); };
-  el("kSyncM").onclick = () => { el("kSync").value = +el("kSync").value - 20; atualizarSync(); gravar("kSyncPadrao", +el("kSync").value); };
-  el("kSyncP").onclick = () => { el("kSync").value = +el("kSync").value + 20; atualizarSync(); gravar("kSyncPadrao", +el("kSync").value); };
-  el("kVolVoz").oninput = e => { vozAudio.volume = Math.min(1, e.target.value / 100); };
+  function trocarSync(v) { el("kSync").value = v; atualizarSync(); invalidarMix(); if (ouvindo) { pararOuvir(); ouvir(); } }
+  el("kSync").oninput = atualizarSync;
+  el("kSync").onchange = () => trocarSync(+el("kSync").value);
+  el("kSyncM").onclick = () => trocarSync(+el("kSync").value - 20);
+  el("kSyncP").onclick = () => trocarSync(+el("kSync").value + 20);
+  el("kVolVoz").onchange = () => { invalidarMix(); if (ouvindo) { pararOuvir(); ouvir(); } };
 
   function pararOuvir() {
     if (!ouvindo) return;
-    ouvindo = false; clearInterval(lacoOuvir); vozAudio.pause(); N.parar(300);
-    el("kOuvir").textContent = "▶"; el("kOuvirInfo").textContent = "sincronizado";
+    ouvindo = false; vozAudio.pause();
+    el("kOuvir").textContent = "▶"; el("kOuvirInfo").textContent = "voz tratada + playback";
   }
   async function ouvir() {
     if (ouvindo) { pararOuvir(); return; }
     const g = K.atual; if (!g) return;
-    if (!biblioteca.find(m => m.id === g.musicaId)) { aviso("A música desta gravação não está mais na biblioteca."); return; }
-    ouvindo = true; el("kOuvir").textContent = "■"; el("kOuvirInfo").textContent = "preparando…";
-    if (vozAudio.src) URL.revokeObjectURL(vozAudio.src);
-    vozAudio.src = URL.createObjectURL(g.blob); vozAudio.volume = Math.min(1, el("kVolVoz").value / 100);
-    N.tocar(g.musicaId, 50, false);
-    let posicionou = false, comecou = false;
-    lacoOuvir = setInterval(() => {
-      const e = JSON.parse(N.estado());
-      if (e.id !== g.musicaId) return;
-      if (!posicionou && e.tocando) { N.posicao(g.posInicio / 1000); posicionou = true; return; }
-      if (posicionou && !comecou && e.tocando && Math.abs(e.pos - g.posInicio) < 400) {
-        vozAudio.currentTime = Math.max(0, (e.pos - g.posInicio - (g.sync || 0)) / 1000);
-        vozAudio.play(); comecou = true; el("kOuvirInfo").textContent = "tocando: voz + playback";
-      }
-      if (comecou && (vozAudio.ended || !e.tocando)) pararOuvir();
-    }, 30);
+    ouvindo = true; el("kOuvir").innerHTML = '<span class="carregando"></span>'; el("kOuvirInfo").textContent = g.semitons ? "preparando o áudio (com o tom mudado leva alguns segundos)…" : "preparando o áudio…";
+    if (estado.tocando) N.parar(300);
+    try {
+      const blob = await renderMix(g);
+      if (!ouvindo) return;
+      if (vozAudio.src) URL.revokeObjectURL(vozAudio.src);
+      vozAudio.src = URL.createObjectURL(blob); vozAudio.volume = 1;
+      await vozAudio.play();
+      el("kOuvir").textContent = "■"; el("kOuvirInfo").textContent = `tocando · efeito ${EFEITOS[efeito].nome}`;
+    } catch (e) { ouvindo = false; el("kOuvir").textContent = "▶"; el("kOuvirInfo").textContent = "não consegui preparar o áudio"; }
   }
+  vozAudio.addEventListener("ended", pararOuvir);
   el("kOuvir").onclick = ouvir;
 
   // ============================================================ salvar no aparelho (IndexedDB)
@@ -367,7 +580,7 @@
         <div class="rp-acoes-salva"><button class="sec">▶ Abrir</button><button class="sec" title="Enviar">↗</button><button class="perigo" title="Excluir">✕</button></div>`;
       d.querySelector("b").textContent = g.titulo;
       const [ab, en, ex] = d.querySelectorAll("button");
-      ab.onclick = () => { pararOuvir(); K.atual = Object.assign({}, g, { salvo: true }); amostras = g.amostras || []; desenharGrafico(true); mostrarResultado(); };
+      ab.onclick = () => { pararOuvir(); K.atual = Object.assign({ latencia: latencia(), sync: 0 }, g, { salvo: true }); amostras = g.amostras || []; desenharGrafico(true); mostrarResultado(); };
       en.onclick = () => enviar(Object.assign({}, g));
       ex.onclick = async () => { if (!confirm(`Excluir a gravação de "${g.titulo}"?`)) return; await tx("readwrite", s => s.delete(g.id)); listar(); };
       box.appendChild(d);
@@ -377,6 +590,7 @@
     const g = K.atual; if (!g) return;
     try {
       await tx("readwrite", s => s.put(Object.assign({}, g, { salvo: true })));
+      // guarda também o ajuste de sincronia escolhido
       g.salvo = true; el("kSalvar").classList.add("oculto"); el("kDescartar").textContent = "Fechar";
       aviso("Gravação salva no celular"); listar();
     } catch (e) { aviso("Não consegui salvar (memória cheia?)"); }
@@ -388,52 +602,14 @@
   };
   el("kDenovo").onclick = () => { pararOuvir(); el("kResultado").classList.add("oculto"); window.scrollTo({ top: 0, behavior: "smooth" }); comecar(); };
 
-  // ============================================================ enviar (voz + playback mixados quando possível)
-  function wav(amostras, sr) {
-    const n = amostras.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
-    const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-    s(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); s(8, "WAVE"); s(12, "fmt "); v.setUint32(16, 16, true);
-    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
-    v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, amostras[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
-    return new Blob([b], { type: "audio/wav" });
-  }
-  async function mixar(g) {
-    const m = biblioteca.find(x => x.id === g.musicaId);
-    if (!m || (g.semitons || 0) !== 0) return null; // com tom mudado o playback precisaria ser re-processado
-    const sr = 22050, ctx0 = new (window.AudioContext || window.webkitAudioContext)();
-    try {
-      const [bm, bv] = await Promise.all([
-        fetch(`/biblioteca/${m.id}/${m.arquivo}`).then(r => r.arrayBuffer()).then(a => ctx0.decodeAudioData(a)),
-        g.blob.arrayBuffer().then(a => ctx0.decodeAudioData(a)),
-      ]);
-      const dur = Math.min(bv.duration, bm.duration - g.posInicio / 1000);
-      const off = new OfflineAudioContext(1, Math.ceil(dur * sr), sr);
-      const fm = off.createBufferSource(); fm.buffer = bm;
-      const gm = off.createGain(); gm.gain.value = 0.55; fm.connect(gm); gm.connect(off.destination);
-      const fv = off.createBufferSource(); fv.buffer = bv;
-      const gv = off.createGain(); gv.gain.value = Math.min(1.5, el("kVolVoz").value / 100) * 1.1; fv.connect(gv); gv.connect(off.destination);
-      fm.start(0, g.posInicio / 1000);
-      const sync = (g.sync || 0) / 1000;
-      if (sync >= 0) fv.start(sync, 0); else fv.start(0, -sync);
-      const r = await off.startRendering();
-      return wav(r.getChannelData(0), sr);
-    } catch (e) { return null; } finally { try { ctx0.close(); } catch (e) { } }
-  }
+  // ============================================================ enviar (mix pronto em WAV)
   async function enviar(g) {
     aviso("Preparando o arquivo…");
-    let blob = await mixar(g), ext = "wav", tipo = "audio/wav";
-    if (!blob) {
-      blob = g.blob; tipo = g.mime || "audio/webm"; ext = tipo.includes("mp4") ? "m4a" : tipo.includes("ogg") ? "ogg" : "webm";
-      if ((g.semitons || 0) !== 0) aviso("Com o tom mudado, vai só a sua voz (sem o playback).");
-    }
-    const nome = (g.titulo || "gravacao").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 50) + " - minha voz." + ext;
-    const bytes = new Uint8Array(await blob.arrayBuffer()), PEDACO = 512 * 1024;
-    for (let i = 0; i < bytes.length; i += PEDACO) {
-      const parte = bytes.subarray(i, i + PEDACO);
-      let bin = ""; for (let j = 0; j < parte.length; j += 8192) bin += String.fromCharCode.apply(null, parte.subarray(j, j + 8192));
-      N.arquivoParte(nome, btoa(bin), i === 0, i + PEDACO >= bytes.length, tipo);
-    }
+    let blob;
+    try { blob = await renderMix(g); }
+    catch (e) { aviso("Não consegui preparar o arquivo."); return; }
+    const nome = (g.titulo || "gravacao").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 50) + ` - minha voz (${EFEITOS[efeito].nome}).wav`;
+    await enviarPedacos(blob, nome, (n, b, p, u) => N.arquivoParte(n, b, p, u, "audio/wav"));
   }
   el("kEnviar").onclick = () => { if (K.atual) enviar(K.atual); };
 
@@ -441,7 +617,7 @@
   const entrarAnterior = window.aoEntrarAba;
   window.aoEntrarAba = aba => {
     if (entrarAnterior) entrarAnterior(aba);
-    if (aba === "cantar") { preencherMusicas(); listar(); desenharGrafico(!gravando && !!K.atual); }
+    if (aba === "cantar") { preencherMusicas(); listar(); mostrarLatencia(); desenharGrafico(!gravando && !!K.atual); }
     else { if (gravando) terminar(); pararOuvir(); }
   };
   K.voltar = () => {
