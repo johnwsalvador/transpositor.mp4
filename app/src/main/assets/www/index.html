@@ -15,6 +15,7 @@
     <button class="aba ativa" data-aba="buscar">⌕ Buscar</button>
     <button class="aba" data-aba="ensaio">🎧 Ensaio</button>
     <button class="aba" data-aba="culto">✝ Culto</button>
+    <button class="aba" data-aba="cifras">🎼 Cifras</button>
   </nav>
 
   <!-- ================= BUSCAR ================= -->
@@ -99,6 +100,10 @@
         <button class="sec" id="limparTrecho">Música inteira</button>
       </div>
 
+      <span class="rotulo">Cifra</span>
+      <div class="sub" id="infoCifra">—</div>
+      <button class="sec" id="eCifra" style="width:100%;margin-top:8px">🎼 Tocar com a cifra</button>
+
       <span class="rotulo">Uso no culto</span>
       <div class="chips multi" id="momentosMusica"></div>
 
@@ -126,6 +131,7 @@
         <button class="play" id="cPlay" aria-label="Tocar ou pausar">▶</button>
         <button class="sec" id="cProxima">⏭<small>Próxima</small></button>
       </div>
+      <button class="sec" id="cCifra" style="width:100%;margin-top:10px">🎼 Ver a cifra desta música</button>
 
       <span class="rotulo">Fundo contínuo (loop)</span>
       <div class="linha">
@@ -151,10 +157,38 @@
       <div class="lista" id="listaCulto" style="margin-top:12px"></div>
     </section>
   </div>
+  <!-- ================= CIFRAS ================= -->
+  <div id="abaCifras" class="oculto">
+    <div class="cifra-topo">
+      <span class="sub" id="cifraStatus">Carregando cifras…</span>
+      <button class="sec" id="btnPacote">📥 Importar pacote de cifras</button>
+    </div>
+    <iframe id="cifrasApp" title="Cifras" allow="microphone; autoplay; fullscreen; screen-wake-lock"></iframe>
+  </div>
 </main>
+
+<!-- barra para tocar junto com a cifra -->
+<div class="barra-cifra oculto" id="barraCifra">
+  <div class="bc-linha">
+    <button class="play" id="bcPlay">▶</button>
+    <div class="bc-info"><b id="bcTitulo">Nada tocando</b><span class="sub" id="bcSub">Abra uma cifra e toque em ▶ Tocar esta</span></div>
+    <button class="sec bc-mini" id="bcFechar" title="Esconder">▾</button>
+  </div>
+  <input type="range" id="bcPos" min="0" max="1000" value="0" aria-label="Posição">
+  <div class="bc-linha bc-botoes">
+    <button class="sec" id="bcMenos" title="Descer meio tom (áudio e cifra)">−</button>
+    <span class="bc-tom" id="bcTom">0</span>
+    <button class="sec" id="bcMais" title="Subir meio tom (áudio e cifra)">+</button>
+    <button class="sec" id="bcRolar">⇣ Rolar</button>
+    <button class="sec" id="bcVincular">🔗 Vincular</button>
+    <button class="sec" id="bcTocarEsta">▶ Tocar esta</button>
+  </div>
+</div>
+<button class="bc-abrir oculto" id="bcAbrir">▴ Tocador</button>
 <div class="toast" id="toast"></div>
 
 <script src="simulador.js"></script>
 <script src="app.js"></script>
+<script src="cifras.js"></script>
 </body>
 </html>

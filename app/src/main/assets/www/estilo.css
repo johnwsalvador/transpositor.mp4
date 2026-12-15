@@ -256,3 +256,32 @@ main { padding:12px 12px 110px; }
 .linha > * { min-width:0; }
 .palco .linha button { font-size:10px; letter-spacing:1px; padding:11px 6px; white-space:nowrap; }
 .faixa-atualizacao { width:100%; margin:0 0 12px; font-size:11px; letter-spacing:1px; padding:12px; animation:respira 2.2s ease-in-out infinite; }
+
+/* ===== aba Cifras ===== */
+.abas { grid-template-columns:repeat(4, 1fr); }
+.aba { font-size:10px; letter-spacing:1px; padding:12px 2px; }
+body.modo-cifras main { padding-bottom:0; }
+.cifra-topo { display:flex; align-items:center; gap:8px; margin:0 0 8px; }
+.cifra-topo .sub { flex:1; font-size:13px; }
+.cifra-topo button { font-size:10px; padding:9px 10px; flex:0 0 auto; }
+#cifrasApp { width:100%; border:1px solid rgba(0,240,255,.3); border-radius:14px; background:#fbf7ef;
+  height:calc(100vh - 205px); box-shadow:0 0 24px rgba(0,240,255,.12); display:block; }
+body.com-barra #cifrasApp { height:calc(100vh - 360px); min-height:300px; }
+.barra-cifra { position:fixed; left:0; right:0; bottom:0; z-index:30; padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(8,10,22,.94); border-top:1px solid var(--ciano); box-shadow:0 -6px 30px rgba(0,240,255,.2);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.bc-linha { display:flex; align-items:center; gap:8px; }
+.bc-linha .play { width:48px; height:48px; border-radius:50%; padding:0; font-size:18px; flex:0 0 auto; letter-spacing:0; }
+.bc-info { flex:1; min-width:0; display:flex; flex-direction:column; }
+.bc-info b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:15px; }
+.bc-info .sub { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bc-mini { padding:8px 12px; font-size:14px; flex:0 0 auto; }
+#bcPos { margin:8px 0; }
+.bc-botoes button { flex:1 1 auto; padding:9px 4px; font-size:10px; letter-spacing:.5px; min-width:0; }
+.bc-botoes #bcMenos, .bc-botoes #bcMais { flex:0 0 40px; font-size:18px; }
+.bc-tom { font:900 16px "Orbitron", sans-serif; color:#fff; text-shadow:0 0 10px var(--ciano); min-width:30px; text-align:center; }
+#bcRolar.ligado { background:linear-gradient(90deg, rgba(0,240,255,.25), rgba(255,43,214,.2)); color:#fff; border-color:var(--ciano); }
+.bc-abrir { position:fixed; right:12px; bottom:14px; z-index:30; font-size:10px; padding:10px 14px; }
+body.modo-cifras .topo, body.modo-cifras .faixa-atualizacao { display:none; }
+body.modo-cifras .abas { margin-bottom:8px; }
+#cifrasApp, body.com-barra #cifrasApp { height:auto; min-height:260px; }

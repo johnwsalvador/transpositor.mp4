@@ -11,6 +11,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.WindowManager
+import android.Manifest
+import android.content.pm.PackageManager
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -42,6 +46,10 @@ class MainActivity : Activity() {
     private var linkCompartilhado: String? = null
 
     private val pedidoArquivo = 4201
+    private val pedidoPacote = 4202
+    private val pedidoMicrofone = 4203
+    private var permissaoPendente: PermissionRequest? = null
+    val pastaCifras: File by lazy { File(filesDir, "cifras").apply { mkdirs() } }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +66,7 @@ class MainActivity : Activity() {
         val carregador = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/biblioteca/", WebViewAssetLoader.InternalStoragePathHandler(this, biblioteca.raiz))
+            .addPathHandler("/cifras-dados/", WebViewAssetLoader.InternalStoragePathHandler(this, pastaCifras))
             .build()
 
         web = WebView(this).apply {
@@ -74,6 +83,22 @@ class MainActivity : Activity() {
                     if (url.host == "appassets.androidplatform.net") return false
                     startActivity(Intent(Intent.ACTION_VIEW, url)) // links externos abrem fora do app
                     return true
+                }
+            }
+            // microfone para o afinador da aba Cifras
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    runOnUiThread {
+                        if (!request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                            request.deny(); return@runOnUiThread
+                        }
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                        } else {
+                            permissaoPendente = request
+                            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), pedidoMicrofone)
+                        }
+                    }
                 }
             }
             addJavascriptInterface(Ponte(this@MainActivity), "Nativo")
@@ -188,12 +213,76 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != pedidoMicrofone) return
+        val req = permissaoPendente ?: return
+        permissaoPendente = null
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        else req.deny()
+    }
+
+    /** Seletor para o cifras.pacote (ou as partes cifras.pacote.1, .2…) gerado no PC. */
+    fun escolherPacoteCifras() {
+        runOnUiThread {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, pedidoPacote)
+        }
+    }
+
+    private fun nomeDe(uri: Uri): String {
+        var nome = ""
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) nome = c.getString(0) ?: ""
+        }
+        return nome
+    }
+
+    private fun importarPacote(uris: List<Uri>) {
+        try {
+            val arquivos = uris.map { it to nomeDe(it) }.sortedBy { it.second }
+            pastaCifras.listFiles()?.forEach { it.delete() }
+            if (arquivos.size == 1) {
+                contentResolver.openInputStream(arquivos[0].first)?.use { ent ->
+                    File(pastaCifras, "cifras.pacote").outputStream().use { ent.copyTo(it) }
+                }
+            } else {
+                // partes: cifras.pacote.1, cifras.pacote.2 … (na ordem do nome)
+                arquivos.forEachIndexed { i, (uri, _) ->
+                    contentResolver.openInputStream(uri)?.use { ent ->
+                        File(pastaCifras, "cifras.pacote.${i + 1}").outputStream().use { ent.copyTo(it) }
+                    }
+                }
+            }
+            val tamanho = pastaCifras.listFiles()?.sumOf { it.length() } ?: 0L
+            if (tamanho < 64) throw IllegalStateException("arquivo vazio")
+            enviar("pacote-cifras", JSONObject().put("ok", true).put("arquivos", arquivos.size))
+        } catch (e: Exception) {
+            enviar("pacote-cifras", JSONObject().put("ok", false).put("mensagem", "Não foi possível importar o pacote: ${e.message}"))
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != pedidoArquivo || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK || data == null) return
+        if (requestCode == pedidoPacote) {
+            val uris = mutableListOf<Uri>()
+            val clip = data.clipData
+            if (clip != null) for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+            else data.data?.let { uris.add(it) }
+            if (uris.isNotEmpty()) Thread { importarPacote(uris) }.start()
+            return
+        }
+        if (requestCode != pedidoArquivo) return
+        val uri = data.data ?: return
         Thread { importar(uri) }.start()
     }
 

@@ -9,6 +9,8 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 - **Tom em tempo real**: −12 a +12 semitons sem mudar a velocidade; o tom fica salvo em cada música e mostra a tonalidade nova (G → A).
 - **Trecho**: define início e fim que a música vai tocar.
 - **Modo Culto**: repertório por momento, entrada e saída suaves, *Parar suave*, *Próxima* com transição (crossfade), **loop A-B** contínuo para oração e apelo, volume geral; a tela fica acesa enquanto toca.
+- **Cifras** (nova aba): o app de repertório de cifras completo dentro do Altar FX — busca por nome ou trecho da letra, lista do dia, Modo Culto das cifras, **afinador**, **transpor**, desenhos dos acordes e vídeos. Funciona sem internet depois de importar o pacote.
+- **Tocar junto com a cifra**: a barra do tocador fica embaixo da cifra; mudar o tom (− +) muda o áudio **e** os acordes juntos; **Rolar** acompanha a música; **Vincular** liga a cifra aberta à música que está tocando; **Tocar esta** toca a música da cifra aberta (e, se ela ainda não estiver na biblioteca, baixa o vídeo indicado na própria cifra).
 - **Enviar** (WhatsApp, Drive…) ou **salvar em Downloads/Altar FX**.
 - Interface futurista (neon, painéis de vidro), fontes embutidas.
 
@@ -18,6 +20,21 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 2. Baixe o APK **celulares-modernos-arm64** (se não instalar, use o **celulares-antigos-armv7**).
 3. Abra o arquivo baixado e permita *instalar apps desta fonte* quando o Android pedir.
 4. Depois de instalado, as atualizações são feitas pelo próprio app (veja abaixo).
+
+## Cifras no celular
+
+1. No PC, gere o pacote no app de repertório (botão *Gerar pacote para o celular*). Ele cria o arquivo `cifras.pacote` (ou partes `cifras.pacote.1`, `.2`…) protegido por senha.
+2. Leve o arquivo para o celular (cabo, Drive, WhatsApp para você mesmo…).
+3. No Altar FX, aba **Cifras** → **Importar pacote de cifras** → escolha o arquivo (ou todas as partes) → digite a senha do pacote.
+4. Para atualizar o repertório depois, repita com um pacote novo (**Atualizar pacote**).
+
+As cifras **não** vão para o GitHub nem dentro do APK: ficam só no celular de quem importou o pacote.
+
+### Tocar junto
+
+- No **Ensaio**, abra uma música e toque em **🎼 Tocar com a cifra**. O app acha a cifra pelo título e pelo canal do vídeo; se não achar, abra a cifra certa na aba Cifras e toque em **🔗 Vincular**.
+- Se a gravação estiver num tom diferente da cifra, acerte com o **Transpor ▲▼ da própria cifra** e toque em **🔗 Vincular**: a diferença fica guardada e, daí em diante, o − + da barra move áudio e cifra juntos.
+- No **Culto**, o botão **🎼 Ver a cifra desta música** abre a cifra da música que está tocando.
 
 ## Atualizar o app
 
@@ -48,6 +65,8 @@ app/src/main/java/br/com/transpositor/
   Atualizador.kt    verifica, baixa e instala versões novas a partir das Releases do GitHub
 app/src/main/assets/www/
   index.html, app.js, estilo.css, fontes/   interface
+  cifras.js         aba Cifras e a ligação música ↔ cifra
+  cifras/index.html app de repertório de cifras (afinador, transpor, listas) com a ponte AltarCifras
   simulador.js      simula o lado nativo para testar a interface no navegador
 ```
 
@@ -56,6 +75,10 @@ app/src/main/assets/www/
 - [youtubedl-android](https://github.com/yausername/youtubedl-android) 0.18.1 (yt-dlp + FFmpeg embutidos; o yt-dlp se atualiza sozinho ao abrir o app)
 - AndroidX Media3 ExoPlayer 1.5.1, AndroidX WebKit, AndroidX Core
 - Android 8.0 ou superior
+
+## Versões guardadas
+
+- **1.0.5 sem cifras**: ramo `versao-1.0.5-sem-cifras` e versão *v1.0.5* nas Releases (APKs prontos).
 
 ## Limitações
 

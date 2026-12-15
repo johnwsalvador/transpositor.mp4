@@ -2,7 +2,7 @@
 // Dentro do app Android, window.Nativo já existe e este arquivo não faz nada.
 if (!window.Nativo) (function () {
   const bib = [
-    { id: "a1", titulo: "Ao Pé da Cruz (exemplo)", canal: "Ministério Exemplo", duracao: 245, momentos: ["Apelo", "Oração"], semitons: -2, tomOriginal: "G", capa: "", video: true, tamanhoMb: 18.4, inicio: 0, fim: 0 },
+    { id: "a1", titulo: "Dízimos e Ofertas - Adhemar de Campos (Ao Vivo)", canal: "Adhemar de Campos", duracao: 245, momentos: ["Apelo", "Oração"], semitons: -2, tomOriginal: "G", capa: "", video: true, tamanhoMb: 18.4, inicio: 0, fim: 0 },
     { id: "a2", titulo: "Celebração de Abertura (exemplo)", canal: "Banda Exemplo", duracao: 212, momentos: ["Abertura"], semitons: 0, tomOriginal: "", capa: "", video: false, tamanhoMb: 3.2, inicio: 0, fim: 0 },
   ];
   const est = { id: "", pos: 0, inicio: 0, fim: 0, tocando: false, loopA: -1, loopB: -1, loop: false, volume: 1 };
@@ -26,6 +26,7 @@ if (!window.Nativo) (function () {
     procurar: termo => { const t = "s" + Date.now(); enviar("resultados", { tarefa: t, itens: [1, 2, 3].map(i => ({ id: "v" + i, titulo: `${termo} – resultado ${i}`, canal: "Canal " + i, duracao: 200 + i * 31, capa: "icone.svg", url: "https://youtu.be/v" + i })) }); return t; },
     baixar: () => { const t = "d" + Date.now(); enviar("progresso", { tarefa: t, progresso: 45 }); return t; },
     cancelar: () => {}, atualizarMotorYoutube: () => {},
+    importarPacoteCifras: () => enviar("pacote-cifras", { ok: true }),
     verificarAtualizacao: () => enviar("atualizacao", { disponivel: true, nova: "1.0.3", atual: "1.0.2", tamanhoMb: 56 }),
     instalarAtualizacao: () => { [20, 60, 100].forEach((p, i) => setTimeout(() => window.aoNativo("atualizacao-progresso", { progresso: p }), 300 * (i + 1))); },
     tocar: (id) => { const m = bib.find(x => x.id === id); Object.assign(est, { id, pos: (m.inicio || 0) * 1000, inicio: (m.inicio || 0) * 1000, fim: (m.fim || m.duracao) * 1000, tocando: true, loop: false, loopA: -1, loopB: -1 }); return true; },

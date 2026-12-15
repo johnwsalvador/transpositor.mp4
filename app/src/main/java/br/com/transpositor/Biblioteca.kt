@@ -14,7 +14,7 @@ class Biblioteca(context: Context) {
     private val extensoesMidia = setOf("mp4", "m4a", "mp3", "webm", "opus", "ogg", "wav", "aac", "flac", "mkv")
 
     /** Campos que a interface pode alterar. */
-    private val camposEditaveis = setOf("momentos", "semitons", "inicio", "fim", "tomOriginal", "titulo")
+    private val camposEditaveis = setOf("momentos", "semitons", "inicio", "fim", "tomOriginal", "titulo", "cifra", "ajusteCifra")
 
     fun novoId(): String = UUID.randomUUID().toString().replace("-", "").take(10)
 

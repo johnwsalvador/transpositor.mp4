@@ -42,7 +42,10 @@ function irPara(aba) {
   $("#abaBuscar").classList.toggle("oculto", aba !== "buscar");
   $("#abaEnsaio").classList.toggle("oculto", aba !== "ensaio");
   $("#abaCulto").classList.toggle("oculto", aba !== "culto");
+  $("#abaCifras").classList.toggle("oculto", aba !== "cifras");
+  document.body.classList.toggle("modo-cifras", aba === "cifras");
   if (aba === "culto") desenharListaCulto();
+  if (window.aoEntrarAba) window.aoEntrarAba(aba);
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll(".aba").forEach(b => b.onclick = () => irPara(b.dataset.aba));
@@ -69,6 +72,7 @@ window.aoNativo = (evento, d) => {
   } else if (evento === "baixado") {
     $("#barraDown").style.display = "none";
     if (t && t.botao) { t.botao.textContent = "✓"; t.botao.disabled = true; }
+    if (t && t.vincular && window.aoBaixarComCifra) window.aoBaixarComCifra(t, d.musica);
     $("#msgBusca").className = "msg";
     $("#msgBusca").textContent = "Importada: " + d.musica.titulo;
     aviso("Música salva na biblioteca");
@@ -82,6 +86,8 @@ window.aoNativo = (evento, d) => {
     aviso(d.mensagem);
   } else if (evento === "link") {
     receberLink(d.url);
+  } else if (evento === "pacote-cifras") {
+    if (window.aoPacoteCifras) window.aoPacoteCifras(d);
   } else if (evento === "atualizacao") {
     mostrarAtualizacao(d);
   } else if (evento === "atualizacao-progresso") {
@@ -194,6 +200,7 @@ function abrir(id) {
   $("#infoArquivo").textContent = `${atual.video ? "Vídeo MP4" : "Áudio"} · ${atual.tamanhoMb} MB`;
   mostrarTom(atual.semitons || 0);
   desenharMomentos();
+  if (window.atualizarInfoCifra) window.atualizarInfoCifra(atual);
   window.scrollTo({ top: 0 });
 }
 function fecharEditor() {
