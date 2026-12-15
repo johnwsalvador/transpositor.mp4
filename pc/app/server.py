@@ -176,6 +176,16 @@ def procurar(q: str):
         raise HTTPException(502, f"Não foi possível buscar no YouTube agora: {e}") from e
 
 
+@app.get("/api/previa")
+def previa(url: str):
+    if not re.search(r"(youtube\.com|youtu\.be)/", url):
+        raise HTTPException(400, "Link inválido.")
+    try:
+        return {"audio": proc.link_previa(url)}
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Não consegui tocar a prévia: {e}") from e
+
+
 @app.post("/api/baixar")
 def baixar(pedido: PedidoDownload):
     if not re.search(r"(youtube\.com|youtu\.be)/", pedido.url):

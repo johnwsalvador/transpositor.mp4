@@ -36,6 +36,8 @@ class MainActivity : Activity() {
         private set
     lateinit var atualizador: Atualizador
         private set
+    lateinit var previa: Previa
+        private set
     private lateinit var web: WebView
 
     @Volatile
@@ -56,6 +58,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         biblioteca = Biblioteca(this)
         atualizador = Atualizador(this)
+        previa = Previa(this) { msg -> enviar("previa", JSONObject().put("ok", false).put("mensagem", msg)) }
         motor = Motor(this) { tocando ->
             runOnUiThread {
                 if (tocando) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -374,6 +377,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         motor.liberar()
+        previa.liberar()
         web.destroy()
         super.onDestroy()
     }

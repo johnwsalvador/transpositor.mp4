@@ -5,6 +5,7 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 ## Recursos
 
 - **Buscar no YouTube** pelo nome ou colar o link; também recebe links pelo botão *Compartilhar* do app do YouTube.
+- **Ouvir antes de importar**: cada resultado da busca tem **▶ Ouvir**, que toca um trecho direto da internet (começa depois da introdução) e **⏩ +30s** para avançar, sem baixar nada.
 - **Importar** em MP4 (vídeo até 720p) ou só áudio (arquivo menor). Também importa arquivos do celular (ex.: playback separado no PC).
 - **Tom em tempo real**: −12 a +12 semitons sem mudar a velocidade; o tom fica salvo em cada música e mostra a tonalidade nova (G → A).
 - **Trecho**: define início e fim que a música vai tocar.

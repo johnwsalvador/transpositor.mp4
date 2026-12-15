@@ -228,3 +228,9 @@ input[type=search]:focus { border-color:var(--ciano); box-shadow:var(--brilho); 
 .item.tocando { border-color:var(--mag); box-shadow:0 0 18px rgba(255,43,214,.4); }
 .item.tocando b::before { content:"♪ "; color:var(--mag); }
 #listaCulto .item button { flex:0 0 auto; width:46px; height:46px; padding:0; font-size:16px; border-radius:50%; }
+
+/* prévia nos resultados da busca */
+.item.resultado.ouvindo { border-color:var(--mag); box-shadow:0 0 18px rgba(255,43,214,.35); }
+.res-acoes { display:flex; align-items:center; gap:6px; margin-top:6px; }
+.res-acoes button { padding:7px 10px; font-size:10px; letter-spacing:1px; }
+.res-acoes .pv-tempo { font-size:12px; white-space:nowrap; }

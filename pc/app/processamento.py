@@ -57,6 +57,28 @@ def procurar_youtube(termo: str, quantidade: int = 12) -> list[dict]:
     return resultados
 
 
+# ---------------------------------------------------------------- prévia
+_PREVIAS: dict[str, tuple[str, float]] = {}
+
+
+def link_previa(url: str) -> str:
+    """Endereço direto do áudio (para ouvir um trecho sem baixar). Guardado por 3 horas."""
+    import time
+    import yt_dlp
+
+    agora = time.time()
+    if url in _PREVIAS and agora - _PREVIAS[url][1] < 3 * 3600:
+        return _PREVIAS[url][0]
+    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "noplaylist": True,
+                           "format": "ba[ext=m4a]/ba/b"}) as ydl:
+        info = ydl.extract_info(url, download=False)
+    link = info.get("url") or (info.get("requested_formats") or [{}])[0].get("url")
+    if not link:
+        raise RuntimeError("o YouTube não entregou o áudio")
+    _PREVIAS[url] = (link, agora)
+    return link
+
+
 # ---------------------------------------------------------------- download
 def baixar_youtube(url: str, pasta: Path, progresso=None) -> dict:
     """Baixa o vídeo em MP4 (H.264 + AAC quando disponível) para pasta/original.mp4."""

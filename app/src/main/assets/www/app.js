@@ -37,6 +37,7 @@ const ehLink = t => /(youtube\.com|youtu\.be)\//i.test(t);
 // ---------------------------------------------------------------- abas
 let abaAtual = "buscar";
 function irPara(aba) {
+  if (aba !== "buscar" && typeof pararPrevia === "function") pararPrevia();
   abaAtual = aba;
   document.querySelectorAll(".aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === aba));
   $("#abaBuscar").classList.toggle("oculto", aba !== "buscar");
@@ -83,6 +84,8 @@ window.aoNativo = (evento, d) => {
     if (t && t.botao) { t.botao.textContent = "Importar"; t.botao.disabled = false; }
     $("#btnBuscar").disabled = false;
     $("#msgBusca").className = "msg erro"; $("#msgBusca").textContent = d.mensagem;
+  } else if (evento === "previa") {
+    window.aoPrevia(d);
   } else if (evento === "aviso") {
     aviso(d.mensagem);
   } else if (evento === "link") {
@@ -115,6 +118,7 @@ function importar(url, botao) {
 }
 
 function procurar(termo) {
+  pararPrevia();
   $("#btnBuscar").disabled = true;
   $("#resultados").innerHTML = "";
   $("#msgBusca").className = "msg";
@@ -131,14 +135,56 @@ function mostrarResultados(itens) {
   itens.forEach(v => {
     const el = document.createElement("div");
     el.className = "item resultado";
-    el.innerHTML = `<img alt="" loading="lazy"><div style="flex:1"><b></b><span class="sub"></span></div><button class="sec">Importar</button>`;
+    el.innerHTML = `<div class="res-topo"><img alt="" loading="lazy"><div style="flex:1;min-width:0"><b></b><span class="sub"></span></div></div>
+      <div class="res-acoes"><button class="sec pv-ouvir">▶ Ouvir</button><button class="sec pv-pular oculto">⏩ +30s</button>
+      <span class="pv-tempo sub"></span><button class="res-importar">Importar</button></div>`;
     el.querySelector("img").src = v.capa;
     el.querySelector("b").textContent = v.titulo;
     el.querySelector(".sub").textContent = [v.canal, v.duracao ? txt(v.duracao) : ""].filter(Boolean).join(" · ");
-    el.querySelector("button").onclick = ev => importar(v.url, ev.currentTarget);
+    el.querySelector(".pv-ouvir").onclick = () => ouvirPrevia(v, el);
+    el.querySelector(".pv-pular").onclick = () => N.pularPrevia(30);
+    el.querySelector(".res-importar").onclick = ev => { pararPrevia(); importar(v.url, ev.currentTarget); };
     box.appendChild(el);
   });
 }
+
+// ---------------------------------------------------------------- prévia: ouvir um trecho antes de importar
+let previa = { url: null, el: null, tarefa: null };
+function marcarPrevia(el, st) {
+  if (!el) return;
+  const b = el.querySelector(".pv-ouvir");
+  b.innerHTML = st === "carregando" ? '<span class="carregando"></span>Abrindo' : st === "tocando" ? "■ Parar" : "▶ Ouvir";
+  el.classList.toggle("ouvindo", st !== "parado");
+  el.querySelector(".pv-pular").classList.toggle("oculto", st !== "tocando");
+  if (st === "parado") el.querySelector(".pv-tempo").textContent = "";
+}
+function pararPrevia() {
+  if (previa.url && N.pararPrevia) N.pararPrevia();
+  marcarPrevia(previa.el, "parado");
+  previa = { url: null, el: null, tarefa: null };
+}
+function ouvirPrevia(v, el) {
+  if (previa.url === v.url) { pararPrevia(); return; }
+  pararPrevia();
+  previa = { url: v.url, el, tarefa: null };
+  marcarPrevia(el, "carregando");
+  // começa depois da introdução quando a música é longa
+  previa.tarefa = N.ouvirPrevia(v.url, v.duracao > 90 ? 30 : 0);
+}
+window.aoPrevia = d => {
+  if (!d.ok) {
+    if (!d.tarefa || d.tarefa === previa.tarefa) { aviso(d.mensagem || "Não consegui tocar a prévia."); pararPrevia(); }
+    return;
+  }
+  if (d.tarefa === previa.tarefa) marcarPrevia(previa.el, "tocando");
+};
+setInterval(() => {
+  if (!previa.url || !N.estadoPrevia) return;
+  let s; try { s = JSON.parse(N.estadoPrevia()); } catch (e) { return; }
+  if (s.id !== previa.url) return;
+  if (s.terminou) { pararPrevia(); return; }
+  if (s.dur) previa.el.querySelector(".pv-tempo").textContent = `${txt(s.pos / 1000)} / ${txt(s.dur / 1000)}` + (s.carregando ? " …" : "");
+}, 500);
 
 function receberLink(url) {
   irPara("buscar");

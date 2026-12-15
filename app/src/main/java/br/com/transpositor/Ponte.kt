@@ -147,6 +147,47 @@ class Ponte(private val app: MainActivity) {
         return tarefa
     }
 
+    // ------------------------------------------------------------ prévia (ouvir antes de importar)
+    private val linksPrevia = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+
+    /** Toca um trecho da música do YouTube sem baixar. Resposta no evento "previa". */
+    @JavascriptInterface
+    fun ouvirPrevia(url: String, inicioSeg: Double): String {
+        val tarefa = bib.novoId()
+        filaRede.execute {
+            try {
+                esperarMotor()
+                val agora = System.currentTimeMillis()
+                val guardado = linksPrevia[url]
+                val stream = if (guardado != null && agora - guardado.second < 3 * 3600_000L) guardado.first else {
+                    val req = YoutubeDLRequest(url)
+                    req.addOption("-f", "ba[ext=m4a]/ba/b")
+                    req.addOption("-g")
+                    req.addOption("--no-playlist")
+                    val resp = YoutubeDL.getInstance().execute(req, null, null)
+                    val link = resp.out.lines().firstOrNull { it.trim().startsWith("http") }?.trim()
+                        ?: throw IllegalStateException("o YouTube não entregou o áudio")
+                    linksPrevia[url] = link to agora
+                    link
+                }
+                app.previa.tocar(url, stream, (inicioSeg * 1000).toLong())
+                app.enviar("previa", JSONObject().put("tarefa", tarefa).put("ok", true).put("url", url))
+            } catch (e: Exception) {
+                app.enviar("previa", JSONObject().put("tarefa", tarefa).put("ok", false).put("mensagem", "Não consegui tocar a prévia: ${resumo(e)}"))
+            }
+        }
+        return tarefa
+    }
+
+    @JavascriptInterface
+    fun pararPrevia() = app.previa.parar()
+
+    @JavascriptInterface
+    fun pularPrevia(segundos: Double) = app.previa.pular((segundos * 1000).toLong())
+
+    @JavascriptInterface
+    fun estadoPrevia(): String = app.previa.estadoJson
+
     /** Lê uma página da internet (para importar cifra pelo link). Resposta no evento "pagina". */
     @JavascriptInterface
     fun buscarPagina(url: String): String {

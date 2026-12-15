@@ -5,6 +5,7 @@ Aplicativo para **ensaio** e para **tocar no culto** (abertura, louvor, oração
 ## Recursos
 
 - **Procurar no YouTube**: digite o nome da música ou do artista e escolha entre os resultados (sem precisar de chave de API).
+- **Ouvir antes de importar**: **▶ Ouvir** em cada resultado toca um trecho sem baixar; **⏩ +30s** avança.
 - **Importar por link**: ou cole o link direto do YouTube; o vídeo é salvo em MP4 (até 1080p) na biblioteca.
 - **Transposição**: de −12 a +12 semitons, com preservação de formantes (a voz não fica "voz de esquilo" ao subir nem "robótica" ao descer). Mostra a tonalidade nova quando você informa o tom original (ex.: G → A).
 - **Recorte**: início e fim por digitação (`1:25`) ou pelos botões "Marcar início/fim aqui" durante a reprodução; botão para ouvir só o trecho antes de gerar.

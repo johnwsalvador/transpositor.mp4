@@ -373,3 +373,13 @@ body.com-barra main { padding-bottom:190px; }
 #rpModalImportar textarea { width:100%; background:rgba(3,6,16,.7); border:1px solid rgba(0,240,255,.2); border-radius:12px; padding:10px 12px;
   color:var(--txt); font:14px/1.4 "Courier New", monospace; outline:none; resize:vertical; user-select:text; -webkit-user-select:text; }
 #rpModalImportar input[type=text], #rpModalImportar input[type=url] { min-width:0; }
+
+/* resultados da busca com prévia */
+.item.resultado { flex-direction:column; align-items:stretch; gap:8px; padding:10px; border:1px solid rgba(0,240,255,.12); }
+.item.resultado.ouvindo { border-color:var(--mag); box-shadow:0 0 18px rgba(255,43,214,.35); }
+.res-topo { display:flex; gap:12px; align-items:center; }
+.res-topo img { width:96px; height:54px; object-fit:cover; border-radius:8px; border:1px solid rgba(0,240,255,.25); background:#000; flex:0 0 auto; }
+.res-acoes { display:flex; align-items:center; gap:6px; }
+.res-acoes button { padding:9px 12px; font-size:10px; letter-spacing:1px; flex:0 0 auto; }
+.res-acoes .pv-tempo { flex:1; font-size:12px; text-align:center; white-space:nowrap; }
+.res-acoes .res-importar { margin-left:auto; }

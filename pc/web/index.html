@@ -305,7 +305,43 @@ async function importar(url, botao) {
   }
 }
 
+// ---------------------------------------------------------------- prévia: ouvir um trecho antes de importar
+const previaAudio = new Audio();
+let previa = { url: null, el: null };
+function marcarPrevia(el, st) {
+  if (!el) return;
+  el.querySelector(".pv-ouvir").innerHTML = st === "carregando" ? '<span class="carregando"></span>Abrindo' : st === "tocando" ? "■ Parar" : "▶ Ouvir";
+  el.classList.toggle("ouvindo", st !== "parado");
+  el.querySelector(".pv-pular").classList.toggle("oculto", st !== "tocando");
+  if (st === "parado") el.querySelector(".pv-tempo").textContent = "";
+}
+function pararPrevia() {
+  previaAudio.pause(); previaAudio.removeAttribute("src");
+  marcarPrevia(previa.el, "parado"); previa = { url: null, el: null };
+}
+async function ouvirPrevia(v, el) {
+  if (previa.url === v.url) { pararPrevia(); return; }
+  pararPrevia();
+  previa = { url: v.url, el };
+  marcarPrevia(el, "carregando");
+  try {
+    const r = await api(`/api/previa?url=${encodeURIComponent(v.url)}`);
+    if (previa.url !== v.url) return;
+    previaAudio.src = r.audio;
+    previaAudio.currentTime = v.duracao > 90 ? 30 : 0;
+    await previaAudio.play();
+    marcarPrevia(el, "tocando");
+  } catch (e) {
+    if (previa.url === v.url) { pararPrevia(); $("#msgDown").className = "msg erro"; $("#msgDown").textContent = e.message || "Não consegui tocar a prévia."; }
+  }
+}
+previaAudio.addEventListener("timeupdate", () => {
+  if (previa.el && previaAudio.duration) previa.el.querySelector(".pv-tempo").textContent = `${paraTxt(previaAudio.currentTime).replace(/\.\d$/, "")} / ${paraTxt(previaAudio.duration).replace(/\.\d$/, "")}`;
+});
+previaAudio.addEventListener("ended", pararPrevia);
+
 async function procurar(termo) {
+  pararPrevia();
   const box = $("#resultados");
   $("#btnBaixar").disabled = true;
   $("#msgDown").className = "msg"; $("#msgDown").textContent = "Procurando…";
@@ -317,10 +353,14 @@ async function procurar(termo) {
       const el = document.createElement("div");
       el.className = "item resultado";
       const dur = v.duracao ? paraTxt(v.duracao).replace(/\.\d$/, "") : "";
-      el.innerHTML = `<img src="${v.miniatura}" alt="" loading="lazy"><div style="flex:1"><b></b><span class="sub"></span></div><button class="sec">Importar</button>`;
+      el.innerHTML = `<img src="${v.miniatura}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b></b><span class="sub"></span>
+        <div class="res-acoes"><button class="sec pv-ouvir">▶ Ouvir</button><button class="sec pv-pular oculto">⏩ +30s</button><span class="pv-tempo sub"></span></div></div>
+        <button class="sec res-importar">Importar</button>`;
       el.querySelector("b").textContent = v.titulo;
       el.querySelector(".sub").textContent = [v.canal, dur].filter(Boolean).join(" · ");
-      el.querySelector("button").onclick = ev => { ev.stopPropagation(); importar(v.url, ev.currentTarget); };
+      el.querySelector(".pv-ouvir").onclick = ev => { ev.stopPropagation(); ouvirPrevia(v, el); };
+      el.querySelector(".pv-pular").onclick = ev => { ev.stopPropagation(); previaAudio.currentTime += 30; };
+      el.querySelector(".res-importar").onclick = ev => { ev.stopPropagation(); pararPrevia(); importar(v.url, ev.currentTarget); };
       el.querySelector("img").onclick = () => window.open(v.url, "_blank");
       box.appendChild(el);
     });
