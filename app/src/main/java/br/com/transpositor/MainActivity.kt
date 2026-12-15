@@ -184,6 +184,20 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Abre o "Enviar para…" do Android com um arquivo da pasta de envio (gravações do karaokê). */
+    fun compartilharArquivo(f: File, mime: String) {
+        runOnUiThread {
+            val uri = FileProvider.getUriForFile(this, "br.com.transpositor.arquivos", f)
+            val envio = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TITLE, f.name)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(envio, "Enviar gravação"))
+        }
+    }
+
     fun salvarEmDownloads(id: String): String {
         val f = biblioteca.midia(id) ?: return "Arquivo não encontrado."
         if (Build.VERSION.SDK_INT < 29) return "No seu Android, use o botão Enviar e escolha onde salvar."

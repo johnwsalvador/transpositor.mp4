@@ -44,6 +44,7 @@ function irPara(aba) {
   $("#abaEnsaio").classList.toggle("oculto", aba !== "ensaio");
   $("#abaCulto").classList.toggle("oculto", aba !== "culto");
   $("#abaCifras").classList.toggle("oculto", aba !== "cifras");
+  $("#abaCantar").classList.toggle("oculto", aba !== "cantar");
   document.body.classList.toggle("modo-cifras", aba === "cifras");
   if (aba === "culto") desenharListaCulto();
   if (window.aoEntrarAba) window.aoEntrarAba(aba);
@@ -53,6 +54,7 @@ document.querySelectorAll(".aba").forEach(b => b.onclick = () => irPara(b.datase
 
 // botão voltar do Android
 window.voltar = () => {
+  if (abaAtual === "cantar" && window.KAR && KAR.voltar()) return true;
   if (abaAtual === "cifras" && window.REP && REP.voltar()) return true;
   if (abaAtual === "ensaio" && atual) { fecharEditor(); return true; }
   if (abaAtual !== "buscar") { irPara("buscar"); return true; }

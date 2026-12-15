@@ -788,6 +788,16 @@
 
   // ============================================================ ponte com o tocador (usada pelo cifras.js)
   R.api = {
+    /* cifra pronta para mostrar em outra tela (karaokê): { html, tom } */
+    async cifraHtml(k) {
+      const h = await htmlDaMusica(k); if (!h) return null;
+      const doc = new DOMParser().parseFromString(h, "text/html");
+      const main = doc.querySelector("main.cifra") || doc.querySelector(".cifra") || doc.body;
+      main.querySelectorAll("script,style,button").forEach(x => x.remove());
+      const tb = doc.querySelector(".tom b"), tt = tb ? tb.textContent.trim() : "";
+      return { html: main.innerHTML, tom: (tt.match(/^[A-G][#b]?m?/) || [""])[0] };
+    },
+    transporNota: (acorde, d, tomRef) => { const b0 = R.tomOrig; R.tomOrig = tomRef || ""; const r = transp(acorde, d, bemol(d)); R.tomOrig = b0; return r; },
     temPacote: () => R.todas.length > 0,
     total: () => R.todas.length,
     carregarPacote: importarPacote,

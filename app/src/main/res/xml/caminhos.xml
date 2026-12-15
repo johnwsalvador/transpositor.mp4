@@ -2,4 +2,5 @@
 <paths>
     <files-path name="biblioteca" path="biblioteca/" />
     <cache-path name="atualizacao" path="atualizacao/" />
+    <cache-path name="enviar" path="enviar/" />
 </paths>

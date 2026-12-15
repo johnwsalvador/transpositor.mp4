@@ -26,6 +26,20 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 3. Abra o arquivo baixado e permita *instalar apps desta fonte* quando o Android pedir.
 4. Depois de instalado, as atualizações são feitas pelo próprio app (veja abaixo).
 
+## Cantar (karaokê)
+
+Aba **🎤 Cantar**, para treinar de verdade:
+
+1. Escolha a música (de preferência a versão *playback*) e o tom (− +). Use **fone de ouvido**.
+2. A **letra** da cifra ligada à música aparece na tela e rola junto (opção **Com acordes** mostra os acordes no tom escolhido).
+3. Toque em **● GRAVAR**: contagem 3-2-1, o playback começa e o microfone grava a sua voz.
+4. Enquanto canta: a **nota** que você está cantando, o **ponteiro de afinação** (ciano = afinado, amarelo = quase, rosa = fora) e o **desenho da sua voz** sobre as notas do tom.
+5. No fim: **nota geral** com estrelas e os detalhes — **Afinação** (quantos cents fora da nota, em média), **Firmeza** das notas longas, **No tom** (notas dentro do tom da música; precisa do tom original informado no Ensaio) e **Voz presente** — com dicas do que melhorar (ex.: "você tende a cantar acima da nota").
+6. **▶ Ouvir** toca a sua voz por cima do playback, no mesmo ponto da música, para conferir o tempo. **Sincronia da voz** corrige o atraso do microfone do celular (fica guardado).
+7. **💾 Salvar** guarda em **Minhas gravações** (no celular); **↗ Enviar** manda pelo WhatsApp etc. — voz + playback mixados quando o tom é o original; com tom mudado, vai só a voz.
+
+A avaliação de **tempo/ritmo automática** precisa da melodia de referência da música (próximo passo, gerada no PC a partir da voz separada); por enquanto o tempo é conferido ouvindo a gravação com o playback.
+
 ## Cifras no celular
 
 O repertório de cifras fica guardado neste repositório em `dados/cifras.pacote`, **protegido por senha** (AES-256 + PBKDF2). Sem a senha o arquivo não abre.
@@ -82,6 +96,7 @@ app/src/main/assets/www/
   repertorio.js     aba Cifras: pacote protegido, busca, leitor, listas salvas, acordes e afinador
   acordes.js        motor de acordes (posições no violão e na viola)
   cifras.js         barra do tocador na aba Cifras e a ligação música ↔ cifra
+  cantar.js         aba Cantar: gravação, detecção de notas, nota final, ouvir e salvar gravações
   simulador.js      simula o lado nativo para testar a interface no navegador
 ```
 

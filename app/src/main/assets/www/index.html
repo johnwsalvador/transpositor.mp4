@@ -16,6 +16,7 @@
     <button class="aba" data-aba="ensaio">🎧 Ensaio</button>
     <button class="aba" data-aba="culto">✝ Culto</button>
     <button class="aba" data-aba="cifras">🎼 Cifras</button>
+    <button class="aba" data-aba="cantar">🎤 Cantar</button>
   </nav>
 
   <!-- ================= BUSCAR ================= -->
@@ -241,6 +242,62 @@
       </section>
     </div>
   </div>
+  <!-- ================= CANTAR (karaokê) ================= -->
+  <div id="abaCantar" class="oculto">
+    <section class="card" id="kSetup">
+      <h2>Cantar junto</h2>
+      <select id="kMusica"></select>
+      <div class="sub" id="kInfoMusica" style="margin:8px 0"></div>
+      <div class="k-linha">
+        <span class="sub">Tom</span>
+        <button class="sec" id="kMenos">−</button><b class="k-tom" id="kTom">0</b><button class="sec" id="kMais">+</button>
+        <span class="sub" id="kTomNome"></span>
+      </div>
+      <div class="chips k-opcoes">
+        <label><input type="checkbox" id="kLetra" checked><span>Letra na tela</span></label>
+        <label><input type="checkbox" id="kAcordes"><span>Com acordes</span></label>
+        <label><input type="checkbox" id="kSemFone"><span>Sem fone (cancelar eco)</span></label>
+      </div>
+      <div class="sub k-dica">🎧 Use fone de ouvido: assim o microfone escuta só a sua voz e a avaliação fica certa.</div>
+    </section>
+
+    <section class="card k-palco" id="kPalco">
+      <div class="k-topo">
+        <div class="k-nota"><b id="kNota">—</b><span id="kCents">fale ou cante</span></div>
+        <div class="k-placar"><span>AFINAÇÃO</span><b id="kAfin">—</b></div>
+      </div>
+      <div class="k-medidor"><div class="k-faixa"></div><div class="k-ponteiro" id="kPonteiro"></div></div>
+      <canvas id="kGrafico"></canvas>
+      <input type="range" id="kPos" min="0" max="1000" value="0" disabled aria-label="Posição">
+      <div class="tempos"><span id="kTAtual">0:00</span><span id="kEstado">pronto</span><span id="kTTotal">0:00</span></div>
+      <button class="k-gravar" id="kGravar">● GRAVAR</button>
+      <div class="k-contagem oculto" id="kContagem">3</div>
+      <div class="cifra-neon k-letra" id="kLetraBox"></div>
+    </section>
+
+    <section class="card oculto" id="kResultado">
+      <h2>Resultado</h2>
+      <div class="k-nota-final"><b id="kNotaFinal">0</b><span id="kEstrelas">☆☆☆☆☆</span></div>
+      <div class="k-metricas" id="kMetricas"></div>
+      <div class="sub" id="kComentario" style="margin:8px 0 12px"></div>
+      <div class="k-linha"><button class="play" id="kOuvir">▶</button><div style="flex:1"><b>Ouvir minha voz com o playback</b><div class="sub" id="kOuvirInfo">sincronizado</div></div></div>
+      <span class="rotulo">Sincronia da voz</span>
+      <div class="k-linha"><button class="sec" id="kSyncM">−</button><input type="range" id="kSync" min="-600" max="600" step="10" value="0"><button class="sec" id="kSyncP">+</button><span class="sub" id="kSyncTxt">0 ms</span></div>
+      <span class="rotulo">Volume da voz</span>
+      <input type="range" id="kVolVoz" min="0" max="150" value="100">
+      <div class="acoes-musica" style="margin-top:12px">
+        <button id="kSalvar">💾 Salvar</button>
+        <button class="sec" id="kEnviar">↗ Enviar</button>
+        <button class="sec" id="kDenovo">↺ Cantar de novo</button>
+        <button class="perigo" id="kDescartar">Descartar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Minhas gravações (<span id="kQtd">0</span>)</h2>
+      <div id="kGravacoes"><span class="sub">Nenhuma gravação salva.</span></div>
+    </section>
+  </div>
 </main>
 
 <!-- barra para tocar junto com a cifra -->
@@ -306,5 +363,6 @@
 <script src="acordes.js"></script>
 <script src="repertorio.js"></script>
 <script src="cifras.js"></script>
+<script src="cantar.js"></script>
 </body>
 </html>

@@ -58,6 +58,17 @@ class Ponte(private val app: MainActivity) {
     @JavascriptInterface
     fun importarArquivo() = app.escolherArquivo()
 
+    /** Recebe um arquivo da interface em pedaços (base64) e, no último, abre o "Enviar para…". */
+    @JavascriptInterface
+    fun arquivoParte(nome: String, base64: String, primeiro: Boolean, ultimo: Boolean, mime: String) {
+        val pasta = File(app.cacheDir, "enviar").apply { mkdirs() }
+        if (primeiro) pasta.listFiles()?.forEach { it.delete() }
+        val limpo = nome.replace(Regex("[\\\\/:*?\"<>|]"), "").ifBlank { "gravacao" }
+        val f = File(pasta, limpo)
+        java.io.FileOutputStream(f, !primeiro).use { it.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)) }
+        if (ultimo) app.compartilharArquivo(f, mime)
+    }
+
     @JavascriptInterface
     fun importarPacoteCifras() = app.escolherPacoteCifras()
 

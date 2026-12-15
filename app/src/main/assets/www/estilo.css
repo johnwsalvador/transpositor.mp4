@@ -398,3 +398,43 @@ body.com-barra main { padding-bottom:190px; }
 .sugestao em b { color:#fff; font-weight:700; }
 .sugestao i { font-style:normal; color:var(--sub); padding:0 4px; flex:0 0 auto; }
 #abaBuscar > .card:first-child { z-index:6; }
+
+/* ===== aba Cantar (karaokê) ===== */
+.abas { grid-template-columns:repeat(5, 1fr); gap:4px; padding:4px; }
+.aba { font-size:9px; letter-spacing:.5px; padding:12px 1px; }
+.k-linha { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.k-linha > button.sec { width:40px; height:40px; padding:0; font-size:18px; letter-spacing:0; flex:0 0 auto; }
+.k-linha input[type=range] { flex:1; }
+.k-tom { font:900 18px "Orbitron", sans-serif; color:#fff; min-width:34px; text-align:center; text-shadow:0 0 10px var(--ciano); }
+.k-opcoes { margin-top:8px; }
+.k-opcoes label { flex:1 1 auto; }
+.k-dica { margin-top:10px; font-size:13px; }
+.k-palco { position:relative; }
+.k-topo { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.k-nota b { display:block; font:900 46px/1 "Orbitron", sans-serif; color:#fff; text-shadow:0 0 18px var(--ciano); }
+.k-nota b sub { font-size:.35em; color:var(--sub); }
+.k-nota span { font-size:14px; color:var(--ciano); }
+.k-placar { text-align:center; padding:8px 14px; border-radius:14px; border:1px solid rgba(255,43,214,.45); background:rgba(255,43,214,.08); }
+.k-placar span { display:block; font:700 9px "Orbitron", sans-serif; letter-spacing:2px; color:var(--sub); }
+.k-placar b { font:900 26px "Orbitron", sans-serif; color:#ffd0f4; text-shadow:0 0 12px rgba(255,43,214,.7); }
+.k-medidor { position:relative; height:14px; margin:12px 0 8px; }
+.k-faixa { position:absolute; inset:5px 0; border-radius:4px; background:linear-gradient(90deg, var(--mag), #ffd166 30%, var(--ciano) 45%, var(--ciano) 55%, #ffd166 70%, var(--mag)); opacity:.55; }
+.k-ponteiro { position:absolute; top:0; left:50%; width:4px; height:14px; margin-left:-2px; border-radius:2px; background:#fff; box-shadow:0 0 10px #fff; transition:left .08s; }
+#kGrafico { display:block; width:100%; height:170px; border-radius:12px; background:rgba(2,4,12,.75); border:1px solid rgba(0,240,255,.18); margin-bottom:8px; }
+.k-gravar { width:100%; margin-top:10px; padding:16px; font-size:15px; letter-spacing:4px; background:linear-gradient(90deg, #ff2bd6, #ff4d6d); box-shadow:0 0 24px rgba(255,43,214,.5); }
+.k-gravar.gravando { background:rgba(255,77,109,.15); color:#ff8fa3; border:1px solid #ff4d6d; animation:pulso-borda 1.2s infinite; }
+.k-contagem { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:5; border-radius:var(--raio);
+  background:rgba(5,6,13,.85); font:900 120px "Orbitron", sans-serif; color:#fff; text-shadow:0 0 30px var(--mag), 0 0 60px var(--ciano); }
+.k-letra { margin-top:12px; max-height:46vh; overflow-y:auto; scroll-behavior:smooth; font-size:17px; }
+.k-letra.so-letra .ac { display:none; }
+.k-letra.so-letra .l { white-space:pre-wrap; }
+.k-nota-final { display:flex; align-items:baseline; gap:14px; margin:4px 0 10px; }
+.k-nota-final b { font:900 56px/1 "Orbitron", sans-serif; color:#fff; text-shadow:0 0 20px var(--ciano), 0 0 40px var(--mag); }
+.k-nota-final span { font-size:26px; color:#ffd166; text-shadow:0 0 12px rgba(255,209,102,.7); letter-spacing:2px; }
+.k-met { display:grid; grid-template-columns:92px 1fr 44px; gap:4px 8px; align-items:center; margin:8px 0; }
+.k-met span { font:700 10px "Orbitron", sans-serif; letter-spacing:1px; color:var(--sub); text-transform:uppercase; }
+.k-met b { font:900 14px "Orbitron", sans-serif; text-align:right; }
+.k-met em { grid-column:1 / -1; font-style:normal; font-size:12px; color:var(--sub); margin-top:-4px; }
+.k-barra { height:8px; border-radius:4px; background:rgba(0,240,255,.08); overflow:hidden; }
+.k-barra i { display:block; height:100%; background:linear-gradient(90deg, var(--mag), var(--ciano)); box-shadow:0 0 10px var(--ciano); }
+#kResultado .play { width:56px; height:56px; border-radius:50%; padding:0; font-size:20px; letter-spacing:0; flex:0 0 auto; }

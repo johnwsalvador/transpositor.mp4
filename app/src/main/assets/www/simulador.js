@@ -31,6 +31,7 @@ if (!window.Nativo) (function () {
     pularPrevia: s => { if (window._pv) window._pv.pos += s * 1000; },
     estadoPrevia: () => { const p = window._pv; if (!p) return "{}"; return JSON.stringify({ id: p.id, pos: p.pos + (Date.now() - p.t0), dur: p.dur, tocando: true, carregando: false, terminou: false }); },
     sugestoes: t => enviar("sugestoes", { termo: t, itens: [t + " aline barros", t + " playback", t + " ao vivo", t + " cifra"] }),
+    arquivoParte: (nome, b64, ini, fim, mime) => { window._enviado = (window._enviado || 0) + b64.length; if (fim) window._enviadoNome = nome; },
     cancelar: () => {}, atualizarMotorYoutube: () => {},
     importarPacoteCifras: () => enviar("pacote-cifras", { ok: true }),
     baixarPacoteCifras: () => { window.aoNativo("pacote-progresso", { progresso: 50, mb: 6.5 }); enviar("pacote-cifras", { ok: true }); },
