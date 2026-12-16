@@ -37,7 +37,7 @@ button:disabled { opacity:.5; }
 .nivel { height:10px; border-radius:6px; background:rgba(0,240,255,.08); overflow:hidden; margin-top:12px; }
 .nivel i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--ciano), var(--mag)); transition:width .08s; }
 .tempo { display:flex; justify-content:space-between; font:700 12px "Orbitron"; color:var(--sub); margin-top:8px; letter-spacing:1px; }
-.letra { max-height:52vh; overflow-y:auto; scroll-behavior:smooth; white-space:pre-wrap; font:600 20px/1.6 "Rajdhani", sans-serif; padding:10px 4px; }
+.letra { max-height:52vh; overflow-y:auto; white-space:pre-wrap; font:600 20px/1.6 "Rajdhani", sans-serif; padding:10px 4px; }
 .letra .sec { display:block; margin:14px 0 4px; font:700 11px "Orbitron"; letter-spacing:2px; color:var(--mag); }
 .passo { font:700 11px "Orbitron"; letter-spacing:2px; color:var(--ciano); margin-bottom:8px; }
 .erro { color:#ff6b8b; }
@@ -80,7 +80,10 @@ button:disabled { opacity:.5; }
   </div>
 
   <div class="card oculto" id="cLetra">
-    <div class="passo">LETRA</div>
+    <div class="passo" style="display:flex;align-items:center;gap:8px">LETRA
+      <select id="rolagem" style="margin-left:auto;background:rgba(3,6,16,.7);color:var(--ciano);border:1px solid rgba(0,240,255,.3);border-radius:10px;padding:6px 8px;font:700 11px Orbitron">
+        <option value="0">⏸ Parada</option><option value="1">⇣ Lenta</option><option value="2">⇣ Média</option><option value="3">⇣ Rápida</option><option value="m">♪ Com a música</option>
+      </select></div>
     <div class="letra" id="letra"></div>
   </div>
 </main>
@@ -116,7 +119,8 @@ async function lerConvite() {
     });
     $("cLetra").classList.remove("oculto");
   }
-  try { $("nome").value = localStorage.getItem("duetoNome") || ""; } catch (e) { }
+  try { $("nome").value = localStorage.getItem("duetoNome") || ""; $("rolagem").value = localStorage.getItem("duetoRolagem") || "0"; } catch (e) { }
+  $("rolagem").onchange = () => { try { localStorage.setItem("duetoRolagem", $("rolagem").value); } catch (e) { } };
 })();
 
 $("permitir").onclick = async () => {
@@ -147,7 +151,9 @@ $("gravar").onclick = () => {
   laco = setInterval(() => {
     const s = (Date.now() - t0) / 1000;
     $("tAtual").textContent = tempo(s);
-    if (dados.d && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, (s / dados.d) * (box.scrollHeight - box.clientHeight) * 1.04 - box.clientHeight * 0.1);
+    const rv = $("rolagem").value;
+    if (rv === "m") { if (dados.d && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, (s / dados.d) * (box.scrollHeight - box.clientHeight) * 1.04 - box.clientHeight * 0.1); }
+    else if (+rv) box.scrollTop += +rv * 6;
     if (dados.d && s > dados.d + 20) parar();
   }, 300);
 };
