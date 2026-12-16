@@ -478,8 +478,8 @@ function quadro(t) {
     const ctx = cv.getContext("2d"), w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
     const n = nivel.length, larg = w / n;
     const grad = ctx.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0, "#00f0ff"); grad.addColorStop(.55, "#8a5cff"); grad.addColorStop(1, "#ff2bd6");
-    ctx.fillStyle = grad; ctx.shadowColor = "#ff2bd6"; ctx.shadowBlur = 12 * devicePixelRatio;
+    grad.addColorStop(0, TEMA.cor(1)); grad.addColorStop(.55, TEMA.cor(3)); grad.addColorStop(1, TEMA.cor(2));
+    ctx.fillStyle = grad; ctx.shadowColor = TEMA.cor(2); ctx.shadowBlur = 12 * devicePixelRatio;
     const vol = estado.tocando ? (estado.volume || 1) : 0;
     for (let i = 0; i < n; i++) {
       const alvo = vol ? (.25 + .55 * Math.abs(Math.sin(t / 260 + i * .7) * Math.sin(t / 410 + i * .23))) * (1 - i / n * .5) * vol
@@ -536,4 +536,32 @@ $("#faixaAtualizacao").onclick = () => {
   const link = N.linkCompartilhado();
   if (link) receberLink(link);
   setTimeout(() => { try { const c = N.cifraCompartilhada ? N.cifraCompartilhada() : ""; if (c) window.aoNativo("link-cifra", { url: c }); } catch (e) { } }, 800);
+})();
+
+/* ================= Configurações → Aparência ================= */
+(function configuracoes() {
+  const modal = $("#modalConfig"), box = $("#temas");
+  const atual = () => TEMA.ler() || TEMA.padrao;
+  function desenhar() {
+    const t = atual(); box.innerHTML = "";
+    TEMA.TEMAS.forEach(x => {
+      const b = document.createElement("button");
+      b.className = "tema" + (t.id === x.id ? " ativo" : "");
+      b.innerHTML = `<i style="background:linear-gradient(90deg,${x.c1},${x.c3} 55%,${x.c2})"></i>`;
+      b.appendChild(document.createTextNode(x.nome));
+      b.onclick = () => { TEMA.escolher(x); desenhar(); };
+      box.appendChild(b);
+    });
+    $("#corC1").value = t.c1; $("#corC2").value = t.c2; $("#corC3").value = t.c3;
+  }
+  ["#corC1", "#corC2", "#corC3"].forEach(id => {
+    $(id).oninput = () => {
+      TEMA.escolher({ id: "livre", nome: "Minha", c1: $("#corC1").value, c2: $("#corC2").value, c3: $("#corC3").value });
+      box.querySelectorAll(".tema").forEach(b => b.classList.remove("ativo"));
+    };
+  });
+  $("#btnConfig").onclick = () => { desenhar(); modal.classList.remove("oculto"); };
+  $("#btnConfigFechar").onclick = () => modal.classList.add("oculto");
+  $("#btnConfigApp").onclick = () => { modal.classList.add("oculto"); irPara("buscar"); setTimeout(() => $("#cardApp").scrollIntoView({ behavior: "smooth" }), 80); };
+  modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("oculto"); });
 })();

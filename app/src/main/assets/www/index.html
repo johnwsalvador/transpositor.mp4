@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Altar FX</title>
+<meta name="theme-color" content="#05060d">
 <link rel="stylesheet" href="estilo.css">
+<script src="tema.js"></script>
 </head>
 <body>
 <main>
-  <header class="topo"><img src="icone.svg" alt=""><div><h1>Altar FX</h1><small id="versao">Tom · Trecho · Culto</small></div><span class="online" id="statusMotor">INICIANDO</span></header>
+  <header class="topo"><img src="icone.svg" alt=""><div><h1>Altar FX</h1><small id="versao">Tom · Trecho · Culto</small></div><span class="online" id="statusMotor">INICIANDO</span><button class="sec engrenagem" id="btnConfig" aria-label="Configurações">⚙</button></header>
   <button class="faixa-atualizacao oculto" id="faixaAtualizacao">⟳ Nova versão disponível — toque para atualizar</button>
 
   <nav class="abas">
@@ -278,6 +280,7 @@
       <div class="tempos"><span id="kTAtual">0:00</span><span id="kEstado">pronto</span><span id="kTTotal">0:00</span></div>
       <button class="k-gravar" id="kGravar">● GRAVAR</button>
       <div class="k-contagem oculto" id="kContagem">3</div>
+      <div id="kRolagem"></div>
       <div class="cifra-neon k-letra" id="kLetraBox"></div>
     </section>
 
@@ -325,10 +328,10 @@
     <button class="sec" id="bcMenos" title="Descer meio tom (áudio e cifra)">−</button>
     <span class="bc-tom" id="bcTom">0</span>
     <button class="sec" id="bcMais" title="Subir meio tom (áudio e cifra)">+</button>
-    <button class="sec" id="bcRolar">⇣ Rolar</button>
     <button class="sec" id="bcVincular">🔗 Vincular</button>
     <button class="sec" id="bcTocarEsta">▶ Tocar esta</button>
   </div>
+  <div id="bcRolagem"></div>
 </div>
 <button class="bc-abrir oculto" id="bcAbrir">▴ Tocador</button>
 <div class="modal oculto" id="rpModalSenha">
@@ -390,12 +393,27 @@
     <div class="acoes-musica" style="margin-top:14px"><button class="sec" id="kDuetoFechar">Cancelar</button><button id="kDuetoEnviar">Enviar pelo WhatsApp</button></div>
   </div>
 </div>
+<div class="modal oculto" id="modalConfig">
+  <div class="card modal-caixa">
+    <h2>Configurações</h2>
+    <span class="rotulo">Aparência · cor do aplicativo</span>
+    <div class="temas" id="temas"></div>
+    <span class="rotulo">Ou monte a sua</span>
+    <div class="cores-livres">
+      <label>Principal <input type="color" id="corC1"></label>
+      <label>Destaque <input type="color" id="corC2"></label>
+      <label>Detalhe <input type="color" id="corC3"></label>
+    </div>
+    <div class="acoes-musica" style="margin-top:16px"><button class="sec" id="btnConfigApp">Aplicativo e atualizações</button><button id="btnConfigFechar">Pronto</button></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="simulador.js"></script>
 <script src="app.js"></script>
 <script src="acordes.js"></script>
 <script src="repertorio.js"></script>
+<script src="rolagem.js"></script>
 <script src="cifras.js"></script>
 <script src="cantar.js"></script>
 </body>

@@ -2,7 +2,7 @@
 /* Altar FX — aba Cifras: o app de cifras (afinador, transpor, listas) embutido + tocar junto com a música. */
 
 const CF = () => (window.REP && REP.api) || null;
-let rolagemAuto = false, ultimaRolagem = -1, barraEscondida = false;
+let ultimaRolagem = -1, barraEscondida = false;
 
 // ---------------------------------------------------------------- música ↔ cifra
 function salvarMusica(id, campos) {
@@ -74,11 +74,13 @@ function mudarTom(delta) {
 $("#bcMenos").onclick = () => mudarTom(-1);
 $("#bcMais").onclick = () => mudarTom(+1);
 
-$("#bcRolar").onclick = () => {
-  rolagemAuto = !rolagemAuto; ultimaRolagem = -1;
-  $("#bcRolar").classList.toggle("ligado", rolagemAuto);
-  $("#bcRolar").textContent = rolagemAuto ? "⇣ Rolando" : "⇣ Rolar";
-};
+/* rolagem da cifra: começa Parada (rola com o dedo); − + escolhe a velocidade; no fim, "Com a música" */
+const rolagem = ROLAGEM.criar($("#bcRolagem"), "rolagemCifra");
+setInterval(() => {
+  const C = CF();
+  if ($("#abaCifras").classList.contains("oculto") || !estado.tocando || !(C && C.aberta()) || typeof rolagem.modo !== "number") { rolagem.pausar(); return; }
+  const px = rolagem.passo(); if (px) window.scrollBy(0, px);
+}, 40);
 
 $("#bcVincular").onclick = () => {
   const C = CF(), a = C && C.aberta(), m = musicaTocando();
@@ -151,7 +153,7 @@ setInterval(() => {
   const dur = Math.max(1, (estado.fim || 0) - (estado.inicio || 0)), frac = Math.max(0, Math.min(1, ((estado.pos || 0) - (estado.inicio || 0)) / dur));
   if (!arrastando) $("#bcPos").value = estado.id ? frac * 1000 : 0;
   // rolagem acompanhando a música
-  if (rolagemAuto && estado.tocando && mesma && Math.abs(frac - ultimaRolagem) > 0.004) {
+  if (rolagem.modo === "musica" && estado.tocando && mesma && Math.abs(frac - ultimaRolagem) > 0.004) {
     ultimaRolagem = frac;
     C.rolar(frac);
   }

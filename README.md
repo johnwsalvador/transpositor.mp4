@@ -26,6 +26,14 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 3. Abra o arquivo baixado e permita *instalar apps desta fonte* quando o Android pedir.
 4. Depois de instalado, as atualizações são feitas pelo próprio app (veja abaixo).
 
+## Configurações (⚙)
+
+O botão **⚙** no topo abre as **Configurações**. Em **Aparência** você escolhe a cor do aplicativo (Neon, Brasa, Ouro, Esmeralda, Céu, Realeza, Rubi, Gelo) ou monta a sua com três cores (principal, destaque e detalhe). A escolha fica guardada no celular.
+
+## Rolagem da letra e da cifra
+
+A letra (aba **Cantar**) e a cifra (tocador da aba **Cifras**) **não sobem sozinhas**: começam em **⏸ Parada**, para você rolar com o dedo. Com **−** e **+** escolhe a velocidade (1 a 10), e no fim da escala fica **♪ Com a música**, que acompanha o andamento da faixa. Tocar no nome liga/desliga. Cada tela guarda a sua escolha.
+
 ## Cantar (karaokê)
 
 Aba **🎤 Cantar**, para treinar de verdade:

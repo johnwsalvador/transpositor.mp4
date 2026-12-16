@@ -102,7 +102,7 @@
   }
 
   // ============================================================ gráfico da voz (linha de afinação)
-  function cor(c) { const a = Math.abs(c); return a < 15 ? "#00f0ff" : a < 30 ? "#ffd166" : "#ff2bd6"; }
+  function cor(c) { const a = Math.abs(c); return a < 15 ? TEMA.cor(1) : a < 30 ? "#ffd166" : TEMA.cor(2); }
   function escalaDoTom() {
     const n = musica && nomeTom(musica); if (!n) return null;
     const raiz = NOTAS.indexOf(n.replace(/m$/, "")), menor = n.endsWith("m");
@@ -120,7 +120,7 @@
     g.font = `${10 * devicePixelRatio}px Rajdhani, sans-serif`;
     for (let m = lo; m <= hi; m++) {
       const pc = ((m % 12) + 12) % 12, naEscala = !esc || esc.includes(pc);
-      g.strokeStyle = naEscala ? "rgba(0,240,255,.16)" : "rgba(127,147,181,.06)";
+      g.strokeStyle = naEscala ? `rgba(${getComputedStyle(document.documentElement).getPropertyValue("--c1").trim()},.16)` : "rgba(127,147,181,.06)";
       g.beginPath(); g.moveTo(26 * devicePixelRatio, y(m)); g.lineTo(w, y(m)); g.stroke();
       if (naEscala) { g.fillStyle = "rgba(127,147,181,.8)"; g.fillText(NOTAS[pc], 4 * devicePixelRatio, y(m) + 4 * devicePixelRatio); }
     }
@@ -276,11 +276,14 @@
       // acompanha a música e a letra
       const e = estado, dur = Math.max(1, (e.fim || 0) - (e.inicio || 0)), fr = Math.max(0, Math.min(1, ((e.pos || 0) - (e.inicio || 0)) / dur));
       el("kPos").value = fr * 1000; el("kTAtual").textContent = tempo((e.pos || 0) / 1000); el("kTTotal").textContent = tempo((e.fim || 0) / 1000);
-      rolarLetra(fr);
+      if (rolK.modo === "musica") rolarLetra(fr);
+      else { const px = rolK.passo(); if (px) el("kLetraBox").scrollTop += px; }
       if (e.id === musica.id && !e.tocando) { if (!semSomDesde) semSomDesde = Date.now(); else if (Date.now() - semSomDesde > 1500) terminar(); }
       else semSomDesde = 0;
     }, 50);
   }
+  /* letra: começa Parada (você rola com o dedo); − + escolhe a velocidade, ou "Com a música" */
+  const rolK = ROLAGEM.criar(el("kRolagem"), "rolagemLetra");
   function rolarLetra(fr) {
     const box = el("kLetraBox"); if (box.classList.contains("oculto")) return;
     const max = box.scrollHeight - box.clientHeight;
