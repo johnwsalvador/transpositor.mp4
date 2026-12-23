@@ -17,22 +17,10 @@ android {
         versionName = "1.0.$numeroBuild"
     }
 
-    signingConfigs {
-        create("fixa") {
-            storeFile = file("transpositor.jks")
-            storePassword = "transpositor2026"
-            keyAlias = "transpositor"
-            keyPassword = "transpositor2026"
-        }
-    }
-
+    // O APK sai sem assinatura: quem assina é o GitHub Actions, com a chave guardada nos segredos do repositório.
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("fixa")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("fixa")
         }
     }
 

@@ -3,3 +3,12 @@ build/
 local.properties
 *.iml
 .idea/
+
+# Chaves de assinatura e senhas: nunca vão para o repositório
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*ALTARFX_*.txt
+chaves/

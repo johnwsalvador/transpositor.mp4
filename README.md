@@ -97,6 +97,20 @@ O app não está na Play Store porque baixa vídeos do YouTube.
 
 A cada envio para a branch `main`, o GitHub Actions (`.github/workflows/apk.yml`) compila o app e publica uma nova versão em *Releases*. Não precisa de Android Studio nem de PC.
 
+## Assinatura e segurança
+
+A chave de assinatura **não fica no repositório**. O GitHub Actions assina o APK com dois segredos, cadastrados em *Settings → Secrets and variables → Actions*:
+
+| Segredo | Conteúdo |
+|---|---|
+| `ALTARFX_CHAVES` | chaves de assinatura e a linhagem que liga a chave antiga à nova, em base64 |
+| `ALTARFX_SENHA` | senha da chave nova |
+
+- Sem os dois segredos, nenhuma versão é publicada (o Actions mostra um aviso).
+- Guarde uma cópia dos dois fora do GitHub. Sem eles não dá para atualizar o app por cima.
+- A chave usada até a versão 1.0.16 esteve pública e foi **substituída**. No Android 9 ou superior, a atualização troca para a chave nova sem desinstalar o app, e depois disso a antiga não é mais aceita.
+- Certificado novo (SHA-256): `49603ef6284e3611254bf07e5beb0b7ebfdcb03e90ac959aca05947b51ba99a1`
+
 ## Versão para PC (Windows)
 
 A pasta [`pc/`](pc/) tem a versão para Windows, que inclui a **separação de voz e playback** (Demucs). Baixe o repositório em *Code → Download ZIP*, copie a pasta `pc` para `C:\AltarFX` e siga o [README da pasta](pc/README.md).
@@ -134,7 +148,7 @@ app/src/main/assets/www/
 
 - Separar voz e instrumental não roda no celular (exige processamento pesado). Use a versão *playback* do próprio YouTube ou importe o arquivo separado no PC.
 - O botão de atualização consulta as *Releases* sem senha, então o repositório precisa continuar **público**. Se ficar privado, o botão deixa de encontrar versões novas.
-- A chave de assinatura (`app/transpositor.jks`) está no repositório para o APK poder ser atualizado por cima; como o repositório é público, outra pessoa poderia assinar um app com ela. O risco é baixo para uso pessoal, desde que você só instale APKs baixados pelo próprio app ou desta página.
+- **Celulares com Android 8**: o sistema não aceita troca de chave, então eles continuam na chave antiga, que esteve pública. Nesses aparelhos, instale somente pelo app ou por esta página.
 
 ## Uso responsável
 
