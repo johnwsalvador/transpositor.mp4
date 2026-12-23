@@ -88,12 +88,17 @@ jobs:
             "$BT/apksigner" sign --min-sdk-version 26 --rotation-min-sdk-version 28 \
               --ks "$K/antiga.jks" --ks-key-alias transpositor --ks-pass env:VELHA \
               --next-signer --ks "$K/altarfx.p12" --ks-key-alias altarfx --ks-pass env:SENHA \
-              --lineage "$K/linhagem.bin" --v1-signing-enabled false \
+              --lineage .github/assinatura/linhagem.bin --v1-signing-enabled false \
               --v2-signing-enabled true --v3-signing-enabled true \
               --out "$2" "$RUNNER_TEMP/alinhado.apk"
             "$BT/apksigner" verify --min-sdk-version 26 "$2"
             "$BT/apksigner" verify --print-certs --min-sdk-version 28 --max-sdk-version 35 "$2" > "$RUNNER_TEMP/cert.txt"
             grep -qi "$CERTIFICADO" "$RUNNER_TEMP/cert.txt" || { echo "::error::APK não saiu com a chave nova"; exit 1; }
+            # Sem estas duas autorizações da chave antiga, o Android recusa a atualização por cima ("app não instalado")
+            "$BT/apksigner" lineage --in "$2" --print-certs -v > "$RUNNER_TEMP/linhagem.txt"
+            for c in "installed data capability" "permission capability"; do
+              grep -m1 -i "$c" "$RUNNER_TEMP/linhagem.txt" | grep -qi true || { echo "::error::Linhagem sem: $c"; exit 1; }
+            done
           }
           P=app/build/outputs/apk/release
           N="saida/AltarFX-1.0.${GITHUB_RUN_NUMBER}"

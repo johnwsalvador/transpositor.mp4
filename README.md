@@ -109,6 +109,7 @@ A chave de assinatura **não fica no repositório**. O GitHub Actions assina o A
 - Sem os dois segredos, nenhuma versão é publicada (o Actions mostra um aviso).
 - Guarde uma cópia dos dois fora do GitHub. Sem eles não dá para atualizar o app por cima.
 - A chave usada até a versão 1.0.16 esteve pública e foi **substituída**. No Android 9 ou superior, a atualização troca para a chave nova sem desinstalar o app, e depois disso a antiga não é mais aceita.
+- A ligação entre as duas chaves fica em `.github/assinatura/linhagem.bin`. É um arquivo público, sem chave nem senha dentro. A chave antiga precisa manter as autorizações *installed data* e *permission*; sem elas o Android recusa a atualização (foi o que aconteceu na 1.0.18).
 - Certificado novo (SHA-256): `49603ef6284e3611254bf07e5beb0b7ebfdcb03e90ac959aca05947b51ba99a1`
 
 ## Versão para PC (Windows)
