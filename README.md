@@ -12,6 +12,7 @@ App Android para **ensaio** e para **tocar no culto** (abertura, louvor, oraçã
 - **Trecho**: define início e fim que a música vai tocar.
 - **Excluir música**: o botão 🗑 ao lado de cada música na **Biblioteca** (aba Ensaio) apaga o arquivo do app, depois de confirmar.
 - **Modo Culto**: repertório por momento (inclui **Playback**: títulos com *playback*, *instrumental* ou *karaokê* já entram marcados), entrada e saída suaves, *Parar suave*, *Próxima* com transição (crossfade), **loop A-B** contínuo para oração e apelo, volume geral; a tela fica acesa enquanto toca.
+- **Limpar repertório do culto**: o botão 🧹 no fim da lista do **Culto** tira todas as músicas de lá e desmarca os momentos, depois de confirmar; elas continuam na **Biblioteca** e voltam ao Culto quando um momento é marcado no Ensaio. **↩ Desfazer limpeza** traz a lista anterior de volta.
 - **Cifras** (nova aba, no mesmo visual futurista), dividida em três partes:
   - **Repertório**: busca por nome, artista, trecho da letra ou dos acordes; filtro por artista; leitor com **transpor**, zoom (A− A+), tom original → tom atual e **desenho dos acordes** (violão, viola em Cebolão Mi/Ré e Rio Abaixo, teclado).
   - **Listas**: monta a lista do culto, **salva repertórios** com nome, abre, renomeia, duplica, copia como texto (para WhatsApp) e exclui; cada música guarda o tom em que foi transposta; **Abrir em sequência** navega ◀ ▶ pela lista. As listas do app de repertório antigo são trazidas automaticamente.

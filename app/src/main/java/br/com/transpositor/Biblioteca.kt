@@ -14,7 +14,7 @@ class Biblioteca(context: Context) {
     private val extensoesMidia = setOf("mp4", "m4a", "mp3", "webm", "opus", "ogg", "wav", "aac", "flac", "mkv")
 
     /** Campos que a interface pode alterar. */
-    private val camposEditaveis = setOf("momentos", "semitons", "inicio", "fim", "tomOriginal", "titulo", "cifra", "ajusteCifra")
+    private val camposEditaveis = setOf("momentos", "semitons", "inicio", "fim", "tomOriginal", "titulo", "cifra", "ajusteCifra", "foraCulto")
 
     fun novoId(): String = UUID.randomUUID().toString().replace("-", "").take(10)
 
@@ -74,7 +74,11 @@ class Biblioteca(context: Context) {
             val k = chaves.next()
             if (k in camposEditaveis) info.put(k, campos.get(k))
         }
+        val arq = File(pasta(id), "info.json")
+        val data = arq.lastModified()
         salvarInfo(id, info)
+        // a Biblioteca é ordenada pela data do info.json: mudanças em lote não podem embaralhá-la
+        if (campos.optBoolean("manterOrdem")) arq.setLastModified(data)
         return lerInfo(id)!!
     }
 

@@ -372,7 +372,7 @@ function desenharMomentos() {
     l.innerHTML = `<input type="checkbox"><span>${mo}</span>`;
     const c = l.querySelector("input");
     c.checked = atual.momentos.includes(mo);
-    c.onchange = () => salvar({ momentos: [...box.querySelectorAll("input")].map((x, k) => x.checked ? MOMENTOS[k] : null).filter(Boolean) });
+    c.onchange = () => salvar({ foraCulto: false, momentos: [...box.querySelectorAll("input")].map((x, k) => x.checked ? MOMENTOS[k] : null).filter(Boolean) });
     box.appendChild(l);
   });
 }
@@ -389,14 +389,15 @@ function excluirMusica(m) {
 $("#apagarMusica").onclick = () => excluirMusica(atual);
 
 // ---------------------------------------------------------------- culto
+const noCulto = () => biblioteca.filter(m => !m.foraCulto);
 function filaCulto() {
-  return filtroMomento === "Todos" ? biblioteca : biblioteca.filter(m => m.momentos.includes(filtroMomento));
+  return filtroMomento === "Todos" ? noCulto() : noCulto().filter(m => m.momentos.includes(filtroMomento));
 }
 function desenharListaCulto() {
-  if (filtroMomento !== "Todos" && !biblioteca.some(m => m.momentos.includes(filtroMomento))) filtroMomento = "Todos";
+  if (filtroMomento !== "Todos" && !noCulto().some(m => m.momentos.includes(filtroMomento))) filtroMomento = "Todos";
   const filtro = $("#filtroMomentos"); filtro.innerHTML = "";
   ["Todos", ...MOMENTOS].forEach(mo => {
-    const qtd = mo === "Todos" ? biblioteca.length : biblioteca.filter(m => m.momentos.includes(mo)).length;
+    const qtd = mo === "Todos" ? noCulto().length : noCulto().filter(m => m.momentos.includes(mo)).length;
     if (mo !== "Todos" && !qtd) return;
     const l = document.createElement("label");
     l.innerHTML = `<input type="radio" name="filtroMomento"><span>${mo} <em>${qtd}</em></span>`;
@@ -406,7 +407,14 @@ function desenharListaCulto() {
   });
   const box = $("#listaCulto"); box.innerHTML = "";
   const fila = filaCulto();
-  if (!fila.length) { box.innerHTML = '<span class="sub">Nenhuma música. Importe na aba Buscar e, no Ensaio, marque os momentos do culto de cada uma.</span>'; return; }
+  $("#limparCulto").classList.toggle("oculto", !fila.length);
+  $("#desfazerLimpeza").classList.toggle("oculto", !!fila.length || !lerLimpeza().length);
+  if (!fila.length) {
+    box.innerHTML = biblioteca.length
+      ? '<span class="sub">Repertório vazio. Para montar o próximo culto, abra cada música no Ensaio e marque os momentos em "Uso no culto".</span>'
+      : '<span class="sub">Nenhuma música. Importe na aba Buscar e, no Ensaio, marque os momentos do culto de cada uma.</span>';
+    return;
+  }
   fila.forEach(m => {
     const el = itemMusica(m, '<button class="sec">▶</button>');
     if (estado.id === m.id) el.classList.add("ativo", "tocando");
@@ -415,6 +423,30 @@ function desenharListaCulto() {
     box.appendChild(el);
   });
 }
+// limpar: tira todas as músicas do Culto (elas continuam na Biblioteca); a última limpeza pode ser desfeita
+function lerLimpeza() {
+  try {
+    const l = JSON.parse(localStorage.getItem("cultoLimpo")) || [];
+    return l.filter(x => biblioteca.some(m => m.id === x.id));
+  } catch (e) { return []; }
+}
+function gravarCulto(itens) {
+  const falhas = itens.filter(x => JSON.parse(N.atualizarInfo(x.id, JSON.stringify({ momentos: x.momentos, foraCulto: x.foraCulto, manterOrdem: true }))).erro);
+  ultimoId = undefined; // atualiza também os momentos em "Tocando agora"
+  carregarBiblioteca();
+  if (atual) desenharMomentos();
+  return !falhas.length;
+}
+$("#limparCulto").onclick = () => {
+  const itens = noCulto();
+  if (!confirm(`Limpar o repertório do culto? ${itens.length === 1 ? "A música sai" : `As ${itens.length} músicas saem`} do Culto e os momentos marcados são desmarcados. Nada é apagado da Biblioteca.`)) return;
+  localStorage.setItem("cultoLimpo", JSON.stringify(itens.map(m => ({ id: m.id, momentos: m.momentos }))));
+  filtroMomento = "Todos";
+  aviso(gravarCulto(itens.map(m => ({ id: m.id, momentos: [], foraCulto: true }))) ? "Repertório do culto limpo." : "Algumas músicas não puderam ser retiradas.");
+};
+$("#desfazerLimpeza").onclick = () => {
+  aviso(gravarCulto(lerLimpeza().map(x => ({ ...x, foraCulto: false }))) ? "Repertório do culto de volta." : "Algumas músicas não puderam voltar.");
+};
 function tocarNoCulto(m) {
   N.tocar(m.id, fadeMs(), true);
   window.scrollTo({ top: 0, behavior: "smooth" });
