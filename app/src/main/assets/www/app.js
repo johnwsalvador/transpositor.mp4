@@ -267,7 +267,8 @@ function desenharBiblioteca() {
   const box = $("#lista"); box.innerHTML = "";
   if (!biblioteca.length) { box.innerHTML = '<span class="sub">Nenhuma música ainda. Use a aba Buscar.</span>'; return; }
   biblioteca.forEach(m => {
-    const el = itemMusica(m);
+    const el = itemMusica(m, '<button class="perigo excluir" title="Excluir música" aria-label="Excluir música">🗑</button>');
+    el.querySelector(".excluir").onclick = ev => { ev.stopPropagation(); excluirMusica(m); };
     el.querySelector(".sub").textContent = [m.canal, m.duracao ? txt(m.duracao) : "", m.momentos.join(", ")].filter(Boolean).join(" · ");
     el.onclick = () => abrir(m.id);
     box.appendChild(el);
@@ -379,10 +380,13 @@ function desenharMomentos() {
 // arquivo
 $("#compartilhar").onclick = () => N.compartilhar(atual.id);
 $("#salvarDownloads").onclick = () => aviso(N.salvarEmDownloads(atual.id));
-$("#apagarMusica").onclick = () => {
-  if (!confirm(`Apagar "${atual.titulo}" do celular?`)) return;
-  N.apagar(atual.id); atual = null; carregarBiblioteca(); aviso("Música apagada.");
-};
+function excluirMusica(m) {
+  if (!confirm(`Excluir "${m.titulo}" da biblioteca? O arquivo sai do app e isso não pode ser desfeito.`)) return;
+  N.apagar(m.id);
+  if (atual && atual.id === m.id) atual = null;
+  carregarBiblioteca(); aviso("Música excluída.");
+}
+$("#apagarMusica").onclick = () => excluirMusica(atual);
 
 // ---------------------------------------------------------------- culto
 function filaCulto() {

@@ -126,6 +126,8 @@ button.perigo:hover { background:rgba(255,77,109,.1); box-shadow:0 0 16px rgba(2
 .item div { min-width:0; }
 .item b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; font-size:15px; }
 
+.item .excluir { flex:0 0 auto; width:44px; height:44px; padding:0; font-size:16px; letter-spacing:0; }
+
 /* player + visualizador */
 .tela { position:relative; border-radius:14px; overflow:hidden; border:1px solid rgba(var(--c1),.3); box-shadow:0 0 30px rgba(var(--c1),.15); }
 video { width:100%; display:block; background:#000; max-height:46vh; }
